@@ -1,0 +1,1 @@
+export { PromptBlockComponent } from './PromptBlock';

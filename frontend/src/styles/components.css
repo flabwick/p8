@@ -1,0 +1,840 @@
+@layer components {
+  /* ── Clicky Button — instant snap, no easing ── */
+  .btn-clicky {
+    transition: box-shadow 0s steps(1), transform 0s steps(1);
+  }
+
+  .btn-clicky:active {
+    box-shadow: var(--btn-shadow-active) !important;
+    transform: translate(var(--btn-travel), var(--btn-travel)) !important;
+  }
+
+  /* ── Neo-Brutalist Hard Shadow (2D Depth) ── */
+  .shadow-hard {
+    box-shadow: var(--shadow-x) var(--shadow-y) 0 0 var(--shadow-color);
+  }
+
+  .shadow-hard-sm {
+    box-shadow: var(--shadow-lg-x) var(--shadow-lg-y) 0 0 var(--shadow-color);
+  }
+
+  .shadow-hard-lg {
+    box-shadow: calc(var(--shadow-lg-x) * 2) calc(var(--shadow-lg-y) * 2) 0 0 var(--shadow-color);
+  }
+
+  /* ── Inset Shadows (for inputs, selects) ── */
+  .shadow-inset {
+    box-shadow: inset var(--shadow-x) var(--shadow-y) 0 0 var(--color-ink-light);
+  }
+
+  .shadow-inset-focused {
+    box-shadow: inset var(--shadow-x) var(--shadow-y) 0 0 var(--color-ink-muted);
+  }
+
+  .shadow-drop {
+    box-shadow: var(--shadow-x) var(--shadow-y) 0 0 var(--color-ink);
+  }
+
+  .shadow-hard-active {
+    box-shadow: var(--shadow-active-x) var(--shadow-active-y) 0 0 var(--shadow-color);
+  }
+
+  /* ── Press Effect (shift shadow on active) ── */
+  .press-effect {
+    transition:
+      transform var(--duration-fast) var(--ease-snap),
+      box-shadow var(--duration-fast) var(--ease-snap);
+  }
+
+  .press-effect:active {
+    transform: translate(var(--shadow-x), var(--shadow-y));
+    box-shadow: var(--shadow-active-x) var(--shadow-active-y) 0 0 var(--shadow-color);
+  }
+
+  /* ── Block State: Hidden ── */
+  .block-hidden {
+    display: none;
+  }
+
+  /* ── Block State: Folded ── */
+  .block-folded {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height var(--duration-normal) var(--ease-fluid);
+  }
+
+  /* ── Block State: Locked (visual cue) ── */
+  .block-locked {
+    opacity: 0.6;
+    pointer-events: none;
+  }
+
+  /* ── Card Surface (Neo-Brutalist Paper-Digital) ── */
+  .card-surface {
+    background-color: var(--color-surface-raised);
+    border: var(--border-width) var(--border-style) var(--color-ink);
+    border-radius: var(--border-radius);
+    box-shadow: var(--shadow-x) var(--shadow-y) 0 0 var(--shadow-color);
+  }
+
+  /* ── Primary Button ── */
+  .btn-primary {
+    background-color: var(--color-surface-raised);
+    color: var(--color-ink);
+    border: var(--border-width) var(--border-style) var(--color-ink);
+    border-radius: var(--border-radius);
+    padding: var(--inset-sm) var(--inset-md);
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    box-shadow: var(--shadow-x) var(--shadow-y) 0 0 var(--shadow-color);
+    transition:
+      transform var(--duration-fast) var(--ease-snap),
+      box-shadow var(--duration-fast) var(--ease-snap),
+      background-color var(--duration-fast) var(--ease-snap);
+    cursor: pointer;
+  }
+
+  .btn-primary:hover {
+    background-color: var(--color-state-hover);
+  }
+
+  .btn-primary:active {
+    transform: translate(var(--shadow-x), var(--shadow-y));
+    box-shadow: var(--shadow-active-x) var(--shadow-active-y) 0 0 var(--shadow-color);
+  }
+
+  .btn-primary:disabled {
+    background-color: var(--color-state-disabled);
+    color: var(--color-ink-muted);
+    cursor: not-allowed;
+    box-shadow: none;
+    transform: none;
+  }
+
+  /* ── Container Header Layout ── */
+  .container-header {
+    display: flex;
+    align-items: center;
+    gap: var(--gap-sm);
+    padding: 8px 12px;
+    border-bottom: var(--border-width-thin) var(--border-style) var(--color-ink-light);
+    min-height: 40px;
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  @media (min-width: 640px) {
+    .container-header {
+      gap: 16px;
+      padding: 10px 16px;
+    }
+  }
+
+  /* ── Container Title ── */
+  .container-title {
+    font-size: var(--text-sm);
+    font-weight: 700;
+    color: var(--color-ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+  }
+
+  /* ── Header Icon Button ── */
+  .header-icon-btn {
+    padding: 6px;
+    color: var(--color-ink-light);
+    transition: color var(--duration-normal);
+    flex-shrink: 0;
+  }
+
+  .header-icon-btn:hover {
+    color: var(--color-ink);
+  }
+
+  /* ── Moving Badge ── */
+  .moving-badge {
+    flex-shrink: 0;
+    padding: 2px 6px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--color-primary);
+    background-color: var(--color-surface-raised);
+    border: 1px solid var(--color-ink-light);
+  }
+
+  /* ── Overlays ── */
+  .overlay-hidden {
+    position: absolute;
+    inset: 0;
+    background-color: var(--color-ink);
+    pointer-events: none;
+    z-index: 1;
+    opacity: 0.12;
+  }
+
+  .overlay-reorder {
+    position: absolute;
+    inset: 0;
+    background-color: var(--color-primary);
+    pointer-events: none;
+    z-index: 2;
+    opacity: 0.08;
+  }
+
+  /* ── Drop Zone ── */
+  .drop-zone {
+    width: 100%;
+    height: 48px;
+    border: 3px dashed var(--color-ink);
+    background-color: color-mix(in srgb, var(--color-state-hover) 50%, transparent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: background-color var(--duration-normal), border-color var(--duration-normal);
+    cursor: pointer;
+    margin: 4px 0;
+  }
+
+  .drop-zone:hover {
+    background-color: var(--color-state-hover);
+    border-color: var(--color-primary);
+  }
+
+  /* ── Modal Backdrop Overlay ── */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: color-mix(in srgb, var(--color-ink) 55%, transparent);
+    z-index: var(--z-modal);
+    padding: var(--gap-md);
+    animation: modal-fade-in 0.15s var(--ease-snap);
+  }
+
+  /* ── Modal Panel ── */
+  .modal-panel {
+    padding: var(--inset-md);
+    animation: modal-slide-in 0.15s var(--ease-snap);
+  }
+
+  @keyframes modal-fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes modal-slide-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* ── Toast ── */
+  .toast-item {
+    opacity: 0;
+    transform: translateY(12px);
+    transition: opacity 0.2s var(--ease-fluid), transform 0.2s var(--ease-fluid);
+  }
+
+  .toast-visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .toast-exit {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+
+  /* ── Responsive Container Body ── */
+  .container-body {
+    position: relative;
+    flex: 1;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  @media (min-width: 640px) {
+    .container-body {
+      padding: 16px;
+      gap: 16px;
+    }
+  }
+
+  /* ── Responsive Container Content ── */
+  .container-content {
+    padding: 16px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  @media (min-width: 640px) {
+    .container-content {
+      padding: 24px;
+    }
+  }
+
+  /* ── Markdown Body (Soft & Sophisticated) ── */
+  .markdown-body {
+    font-family: var(--font-sans);
+    line-height: 1.7;
+    color: var(--color-ink);
+  }
+
+  /* Headings with proper hierarchy and folding */
+  .markdown-heading {
+    position: relative;
+    transition: opacity var(--duration-fast) var(--ease-snap);
+  }
+
+  .markdown-heading[data-heading-level] {
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .markdown-heading[data-heading-level]:hover {
+    opacity: 0.75;
+  }
+
+  .markdown-heading-chevron {
+    display: inline-block;
+    margin-right: 0.5rem;
+    transition: transform var(--duration-normal) var(--ease-fluid);
+    font-size: 0.75em;
+    opacity: 0.5;
+    transform: rotate(0deg);
+  }
+
+  .markdown-heading-chevron.folded {
+    transform: rotate(-90deg);
+  }
+
+  .markdown-heading-content {
+    overflow: hidden;
+    transition: max-height var(--duration-normal) var(--ease-fluid), opacity var(--duration-normal) var(--ease-fluid);
+    max-height: 2000px;
+    opacity: 1;
+  }
+
+  .markdown-heading-content.collapsed {
+    max-height: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* Headings with proper hierarchy */
+  .markdown-body h1 {
+    font-size: 2rem;
+    font-weight: 800;
+    margin-top: 2.5rem;
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid var(--color-ink-light);
+    letter-spacing: -0.025em;
+    line-height: 1.2;
+  }
+
+  .markdown-body h2 {
+    font-size: 1.625rem;
+    font-weight: 700;
+    margin-top: 2rem;
+    margin-bottom: 0.75rem;
+    padding-bottom: 0.375rem;
+    border-bottom: 1px solid color-mix(in srgb, var(--color-ink-light) 40%, transparent);
+    letter-spacing: -0.02em;
+    line-height: 1.3;
+  }
+
+  .markdown-body h3 {
+    font-size: 1.375rem;
+    font-weight: 600;
+    margin-top: 1.75rem;
+    margin-bottom: 0.625rem;
+    letter-spacing: -0.015em;
+    line-height: 1.35;
+  }
+
+  .markdown-body h4 {
+    font-size: 1.125rem;
+    font-weight: 600;
+    margin-top: 1.5rem;
+    margin-bottom: 0.5rem;
+    color: var(--color-ink-muted);
+    line-height: 1.4;
+  }
+
+  .markdown-body h5 {
+    font-size: 1rem;
+    font-weight: 600;
+    margin-top: 1.25rem;
+    margin-bottom: 0.5rem;
+    color: var(--color-ink-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    line-height: 1.4;
+  }
+
+  .markdown-body h6 {
+    font-size: 0.875rem;
+    font-weight: 600;
+    margin-top: 1.25rem;
+    margin-bottom: 0.5rem;
+    color: var(--color-ink-light);
+    text-transform: uppercase;
+    letter-spacing: 0.075em;
+    line-height: 1.4;
+  }
+
+  /* Paragraphs */
+  .markdown-body p {
+    margin-top: 1rem;
+    margin-bottom: 1rem;
+    line-height: 1.75;
+  }
+
+  /* Inline code - soft background */
+  .markdown-body p code,
+  .markdown-body li code,
+  .markdown-body td code,
+  .markdown-body th code {
+    background-color: color-mix(in srgb, var(--color-ink-light) 12%, transparent);
+    color: var(--color-ink);
+    padding: 0.2em 0.4em;
+    border-radius: 0.375rem;
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    font-weight: 500;
+    border: 1px solid color-mix(in srgb, var(--color-ink-light) 20%, transparent);
+  }
+
+  /* Dedicated code blocks - visually distinct */
+  .markdown-body pre {
+    background-color: var(--color-surface-deep);
+    border: 1px solid var(--color-ink-light);
+    border-radius: 0.5rem;
+    padding: 1rem 1.25rem;
+    margin-top: 1.25rem;
+    margin-bottom: 1.25rem;
+    overflow-x: auto;
+    position: relative;
+  }
+
+  .markdown-body pre code {
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    line-height: 1.7;
+    color: var(--color-ink);
+    background: none;
+    padding: 0;
+    border: none;
+  }
+
+  .markdown-body pre::before {
+    content: attr(data-language);
+    position: absolute;
+    top: 0.5rem;
+    right: 0.75rem;
+    font-size: 0.625rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--color-ink-light);
+    opacity: 0.7;
+  }
+
+  /* Tables - clean and sophisticated */
+  .markdown-body table {
+    width: 100%;
+    margin-top: 1.5rem;
+    margin-bottom: 1.5rem;
+    border-collapse: collapse;
+    border: 1px solid var(--color-ink-light);
+    border-radius: 0.5rem;
+    overflow: hidden;
+    background-color: color-mix(in srgb, var(--color-surface-raised) 50%, transparent);
+  }
+
+  .markdown-body thead {
+    background-color: color-mix(in srgb, var(--color-ink-light) 15%, transparent);
+  }
+
+  .markdown-body th {
+    font-weight: 600;
+    text-align: left;
+    padding: 0.75rem 1rem;
+    border-bottom: 2px solid var(--color-ink-light);
+    color: var(--color-ink);
+    font-size: 0.875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .markdown-body td {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid color-mix(in srgb, var(--color-ink-light) 30%, transparent);
+    font-size: 0.9375rem;
+  }
+
+  .markdown-body tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  .markdown-body tbody tr:hover {
+    background-color: color-mix(in srgb, var(--color-state-hover) 30%, transparent);
+  }
+
+  /* Lists */
+  .markdown-body ul,
+  .markdown-body ol {
+    margin-top: 1rem;
+    margin-bottom: 1rem;
+    padding-left: 1.75rem;
+  }
+
+  .markdown-body ul {
+    list-style-type: disc;
+  }
+
+  .markdown-body ol {
+    list-style-type: decimal;
+  }
+
+  .markdown-body li {
+    margin-top: 0.375rem;
+    margin-bottom: 0.375rem;
+    line-height: 1.7;
+  }
+
+  .markdown-body li > ul,
+  .markdown-body li > ol {
+    margin-top: 0.5rem;
+    margin-bottom: 0.5rem;
+  }
+
+  /* Nested list styling */
+  .markdown-body ul ul,
+  .markdown-body ul ol,
+  .markdown-body ol ul,
+  .markdown-body ol ol {
+    margin-top: 0.375rem;
+    margin-bottom: 0.375rem;
+  }
+
+  /* Second level nesting */
+  .markdown-body ul ul ul,
+  .markdown-body ul ul ol,
+  .markdown-body ul ol ul,
+  .markdown-body ul ol ol,
+  .markdown-body ol ul ul,
+  .markdown-body ol ul ol,
+  .markdown-body ol ol ul,
+  .markdown-body ol ol ol {
+    margin-top: 0.25rem;
+    margin-bottom: 0.25rem;
+  }
+
+  /* Blockquotes */
+  .markdown-body blockquote {
+    margin: 1.5rem 0;
+    padding: 0.875rem 1.25rem;
+    border-left: 4px solid var(--color-primary);
+    background-color: color-mix(in srgb, var(--color-primary) 8%, transparent);
+    border-radius: 0 0.5rem 0.5rem 0;
+    font-style: italic;
+    color: var(--color-ink-muted);
+  }
+
+  .markdown-body blockquote p {
+    margin: 0;
+  }
+
+  /* Horizontal rules */
+  .markdown-body hr {
+    margin: 2rem 0;
+    border: none;
+    height: 1px;
+    background: linear-gradient(
+      to right,
+      transparent,
+      var(--color-ink-light) 20%,
+      var(--color-ink-light) 80%,
+      transparent
+    );
+  }
+
+  /* Links */
+  .markdown-body a {
+    color: var(--color-primary);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.125em;
+    transition: color var(--duration-fast) var(--ease-snap);
+  }
+
+  .markdown-body a:hover {
+    color: var(--color-primary-hover);
+  }
+
+  /* Images */
+  .markdown-body img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 0.5rem;
+    margin: 1.5rem 0;
+    border: 1px solid var(--color-ink-light);
+  }
+
+  /* Strong and Emphasis */
+  .markdown-body strong {
+    font-weight: 700;
+    color: var(--color-ink);
+  }
+
+  .markdown-body em {
+    font-style: italic;
+  }
+
+  /* ── Markdown Editor (CodeMirror with Obsidian-style live preview) ── */
+  .markdown-editor {
+    position: relative;
+  }
+
+  .markdown-editor .cm-editor {
+    border: none !important;
+    background: transparent !important;
+  }
+
+  .markdown-editor .cm-editor.cm-focused {
+    outline: none !important;
+  }
+
+  .markdown-editor .cm-scroller {
+    font-family: var(--font-sans) !important;
+    font-size: inherit !important;
+    line-height: 1.7 !important;
+    padding: 1rem !important;
+  }
+
+  .markdown-editor .cm-content {
+    padding: 0 !important;
+    caret-color: var(--color-ink) !important;
+  }
+
+  .markdown-editor .cm-line {
+    padding: 0 !important;
+    font-family: var(--font-sans) !important;
+  }
+
+  /* Hide formatting characters by default */
+  .markdown-editor .cm-formatting-markup {
+    opacity: 0 !important;
+    transition: opacity 0.15s ease !important;
+    pointer-events: none !important;
+    user-select: none !important;
+  }
+
+  /* Show formatting when cursor is on that line */
+  .markdown-editor .cm-line:has(.cm-cursor) .cm-formatting-markup {
+    opacity: 1 !important;
+  }
+
+  /* Heading markers - gray when visible */
+  .markdown-editor .cm-formatting-hash {
+    color: #9ca3af !important;
+    opacity: 0 !important;
+    transition: opacity 0.15s ease !important;
+  }
+
+  .markdown-editor .cm-line:has(.cm-cursor) .cm-formatting-hash {
+    opacity: 1 !important;
+  }
+
+  /* Blockquote markers */
+  .markdown-editor .cm-formatting-quote {
+    color: #9ca3af !important;
+    opacity: 0 !important;
+    transition: opacity 0.15s ease !important;
+  }
+
+  .markdown-editor .cm-line:has(.cm-cursor) .cm-formatting-quote {
+    opacity: 1 !important;
+  }
+
+  /* List markers */
+  .markdown-editor .cm-formatting-list {
+    color: #9ca3af !important;
+    opacity: 0 !important;
+    transition: opacity 0.15s ease !important;
+  }
+
+  .markdown-editor .cm-line:has(.cm-cursor) .cm-formatting-list {
+    opacity: 1 !important;
+  }
+
+  /* Code fences */
+  .markdown-editor .cm-formatting-code-fence {
+    color: #9ca3af !important;
+    opacity: 0 !important;
+    transition: opacity 0.15s ease !important;
+  }
+
+  .markdown-editor .cm-line:has(.cm-cursor) .cm-formatting-code-fence {
+    opacity: 1 !important;
+  }
+
+  /* Table pipes */
+  .markdown-editor .cm-formatting-table {
+    color: #9ca3af !important;
+    opacity: 0 !important;
+    transition: opacity 0.15s ease !important;
+  }
+
+  .markdown-editor .cm-line:has(.cm-cursor) .cm-formatting-table {
+    opacity: 1 !important;
+  }
+
+  /* Horizontal rules */
+  .markdown-editor .cm-formatting-hr {
+    opacity: 0 !important;
+    transition: opacity 0.15s ease !important;
+  }
+
+  .markdown-editor .cm-line:has(.cm-cursor) .cm-formatting-hr {
+    opacity: 1 !important;
+  }
+
+  /* Strong/Bold in editor - match renderer */
+  .markdown-editor .cm-strong {
+    font-weight: 700 !important;
+  }
+
+  /* Emphasis/Italic - match renderer */
+  .markdown-editor .cm-emphasis {
+    font-style: italic !important;
+  }
+
+  /* Inline code - match renderer exactly */
+  .markdown-editor .cm-inline-code {
+    font-family: var(--font-mono) !important;
+    font-size: 0.875em !important;
+    background-color: color-mix(in srgb, var(--color-ink-light) 12%, transparent) !important;
+    color: var(--color-ink) !important;
+    padding: 0.2em 0.4em !important;
+    border-radius: 0.375rem !important;
+    font-weight: 500 !important;
+    border: 1px solid color-mix(in srgb, var(--color-ink-light) 20%, transparent) !important;
+  }
+
+  /* Code blocks - match renderer */
+  .markdown-editor .cm-block-code {
+    font-family: var(--font-mono) !important;
+    font-size: 0.875rem !important;
+    line-height: 1.7 !important;
+    background-color: var(--color-surface-deep) !important;
+    border: 1px solid var(--color-ink-light) !important;
+    border-radius: 0.5rem !important;
+    padding: 1rem 1.25rem !important;
+    display: block !important;
+    white-space: pre-wrap !important;
+    color: var(--color-ink) !important;
+  }
+
+  /* Links - match renderer */
+  .markdown-editor .cm-link {
+    color: var(--color-primary) !important;
+    text-decoration: underline !important;
+    text-decoration-thickness: 1px !important;
+    text-underline-offset: 0.125em !important;
+  }
+
+  /* Blockquotes - match renderer */
+  .markdown-editor .cm-blockquote {
+    border-left: 4px solid var(--color-primary) !important;
+    padding: 0.875rem 1.25rem !important;
+    margin: 1.5rem 0 !important;
+    background-color: color-mix(in srgb, var(--color-primary) 8%, transparent) !important;
+    border-radius: 0 0.5rem 0.5rem 0 !important;
+    font-style: italic !important;
+    color: var(--color-ink-muted) !important;
+  }
+
+  /* Hide gutters and line numbers */
+  .markdown-editor .cm-gutters {
+    display: none !important;
+  }
+
+  /* Remove active line background */
+  .markdown-editor .cm-activeLine {
+    background-color: transparent !important;
+  }
+
+  .markdown-editor .cm-activeLineGutter {
+    background-color: transparent !important;
+  }
+
+  /* Heading styling in editor to match renderer */
+  .markdown-editor .cm-line:has(.cm-heading-1) {
+    font-size: 2rem !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.025em !important;
+    line-height: 1.2 !important;
+  }
+
+  .markdown-editor .cm-line:has(.cm-heading-2) {
+    font-size: 1.625rem !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.02em !important;
+    line-height: 1.3 !important;
+  }
+
+  .markdown-editor .cm-line:has(.cm-heading-3) {
+    font-size: 1.375rem !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.015em !important;
+    line-height: 1.35 !important;
+  }
+
+  .markdown-editor .cm-line:has(.cm-heading-4) {
+    font-size: 1.125rem !important;
+    font-weight: 600 !important;
+    color: var(--color-ink-muted) !important;
+    line-height: 1.4 !important;
+  }
+
+  .markdown-editor .cm-line:has(.cm-heading-5) {
+    font-size: 1rem !important;
+    font-weight: 600 !important;
+    color: var(--color-ink-muted) !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.05em !important;
+    line-height: 1.4 !important;
+  }
+
+  .markdown-editor .cm-line:has(.cm-heading-6) {
+    font-size: 0.875rem !important;
+    font-weight: 600 !important;
+    color: var(--color-ink-light) !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.075em !important;
+    line-height: 1.4 !important;
+  }
+}

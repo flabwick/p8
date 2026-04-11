@@ -1,0 +1,1 @@
+export { RichTextBlockComponent } from './RichTextBlock';

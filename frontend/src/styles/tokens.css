@@ -1,0 +1,88 @@
+:root {
+  /* ── Color: Base Surfaces ── */
+  --color-surface: #f5f1e8; /* antique white / oatmeal */
+  --color-surface-raised: #fffdf7; /* warm white, slightly lighter */
+  --color-surface-deep: #eae5d9; /* darker oatmeal for depth */
+  
+  /* ── Color: Ink (Monochrome) ── */
+  --color-ink: #2c2a26; /* soft warm charcoal, easier on the eyes */
+  --color-ink-muted: #6b6860; /* warm gray-muted */
+  --color-ink-light: #9a958c; /* faded warm gray */
+
+  /* ── Color: Primary Accents (Bold) ── */
+  --color-primary: #ff3b30; /* bold red */
+  --color-primary-hover: #ff6259;
+  --color-primary-active: #d62f26;
+  
+  --color-accent-blue: #0066ff; /* bold blue */
+  --color-accent-green: #00c853; /* bold green */
+  --color-accent-yellow: #ffd60a; /* bold yellow */
+  --color-accent-orange: #ff6b2b; /* bold orange */
+
+  /* ── Color: Secondary Accents (Desaturated Pastels) ── */
+  --color-pastel-blue: #a8c4d4; /* faded blue */
+  --color-pastel-green: #b8d4b8; /* faded sage */
+  --color-pastel-pink: #e8c4c4; /* dusty rose */
+  --color-pastel-yellow: #e8d8a0; /* muted gold */
+  --color-pastel-lavender: #c4b8d4; /* faded lavender */
+  --color-pastel-peach: #e8d0b8; /* soft peach */
+
+  /* ── Color: States ── */
+  --color-state-hover: #eae5d9;
+  --color-state-active: #ddd8cc;
+  --color-state-disabled: #f0ece3;
+
+  /* ── Border ── */
+  --border-width: 3px; /* bolder borders */
+  --border-width-thin: 2px;
+  --border-width-thick: 4px;
+  --border-radius: 0px;
+  --border-style: solid;
+
+  /* ── Depth (2D offset shadows, no blur) ── */
+  --shadow-x: 3px;
+  --shadow-y: 3px;
+  --shadow-sm-x: 2px;
+  --shadow-sm-y: 2px;
+  --shadow-lg-x: 4px;
+  --shadow-lg-y: 4px;
+  --shadow-color: var(--color-ink);
+  --shadow-active-x: 0px;
+  --shadow-active-y: 0px;
+
+  /* ── Spacing (larger margins for bento layout) ── */
+  --unit: 4px;
+  --gap-xs: 8px;
+  --gap-sm: 12px;
+  --gap-md: 24px;
+  --gap-lg: 40px;
+  --gap-xl: 64px;
+  --inset-sm: 12px;
+  --inset-md: 20px;
+  --inset-lg: 32px;
+
+  /* ── Typography ── */
+  --font-sans: var(--font-literata), system-ui, -apple-system, sans-serif;
+  --font-serif: var(--font-literata), Georgia, 'Times New Roman', serif;
+  --font-mono: var(--font-inconsolata), ui-monospace, 'Cascadia Code', 'Fira Code', monospace;
+  --font-note: var(--font-inter), system-ui, -apple-system, sans-serif; /* tiny, unimportant text only */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.25rem;
+  --leading-tight: 1.25;
+  --leading-normal: 1.5;
+
+  /* ── Motion ── */
+  --duration-fast: 0.1s;
+  --duration-normal: 0.2s;
+  --ease-snap: cubic-bezier(0.2, 0, 0, 1);
+  --ease-fluid: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* ── Layering ── */
+  --z-base: 1;
+  --z-dropdown: 100;
+  --z-overlay: 200;
+  --z-toast: 300;
+  --z-modal: 400;
+}

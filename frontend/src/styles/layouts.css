@@ -1,0 +1,39 @@
+@layer components {
+  /* ── App Shell Grid ── */
+  .app-grid {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-rows: auto 1fr;
+    min-height: 100dvh;
+    background-color: var(--color-surface);
+  }
+
+  /* ── Sidebar Scroll Region ── */
+  .sidebar-scroll {
+    overflow-y: auto;
+    scrollbar-width: thin;
+    background-color: var(--color-surface-deep);
+    border-right: var(--border-width-thick) var(--border-style) var(--color-ink);
+  }
+
+  /* ── Playground Gallery (Bento Box Layout) ── */
+  .playground-gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: var(--gap-lg);
+    padding: var(--gap-lg);
+    margin: var(--gap-lg) 0;
+  }
+
+  /* ── Canvas Workspace (Bento Box with Large Margins) ── */
+  .canvas-workspace {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap-lg);
+    padding: var(--gap-xl);
+    margin: var(--gap-lg);
+    overflow-y: auto;
+    background-color: var(--color-surface);
+    min-height: 100dvh;
+  }
+}
