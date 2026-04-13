@@ -10,6 +10,7 @@ export interface ElementState {
   locked: boolean;
   hidden: boolean;
   folded: boolean;
+  height?: number;
 }
 
 export const defaultElementState: ElementState = {
@@ -28,6 +29,8 @@ export interface HeaderActionsProps {
   isReorderMoving?: boolean;
   onReorderCancel?: () => void;
   showFold?: boolean;
+  onClose?: () => void;
+  onSave?: () => void;
 }
 
 /* ── Reorder System ──────────────────────────────────────────── */

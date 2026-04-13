@@ -101,6 +101,8 @@ export default function CardPlayground() {
                   onTitleChange={handleTitleChange('api1')}
                   state={getBlockState('api1')}
                   onStateChange={(s) => setBlockState('api1', s)}
+                  onClose={() => console.log('Close block: api1')}
+                  onSave={() => console.log('Save block: api1')}
                 />
               }
             >
@@ -115,6 +117,8 @@ export default function CardPlayground() {
                   onTitleChange={handleTitleChange('api2')}
                   state={getBlockState('api2')}
                   onStateChange={(s) => setBlockState('api2', s)}
+                  onClose={() => console.log('Close block: api2')}
+                  onSave={() => console.log('Save block: api2')}
                 />
               }
             >
@@ -129,6 +133,8 @@ export default function CardPlayground() {
                   onTitleChange={handleTitleChange('api3')}
                   state={getBlockState('api3')}
                   onStateChange={(s) => setBlockState('api3', s)}
+                  onClose={() => console.log('Close block: api3')}
+                  onSave={() => console.log('Save block: api3')}
                 />
               }
             >
@@ -164,6 +170,8 @@ export default function CardPlayground() {
                   onTitleChange={handleTitleChange('fe1')}
                   state={getBlockState('fe1')}
                   onStateChange={(s) => setBlockState('fe1', s)}
+                  onClose={() => console.log('Close block: fe1')}
+                  onSave={() => console.log('Save block: fe1')}
                 />
               }
             >
@@ -178,6 +186,8 @@ export default function CardPlayground() {
                   onTitleChange={handleTitleChange('fe2')}
                   state={getBlockState('fe2')}
                   onStateChange={(s) => setBlockState('fe2', s)}
+                  onClose={() => console.log('Close block: fe2')}
+                  onSave={() => console.log('Save block: fe2')}
                 />
               }
             >
@@ -202,6 +212,8 @@ export default function CardPlayground() {
                   type="Code"
                   title={blockTitles['be'] ?? "Server"}
                   onTitleChange={handleTitleChange('be')}
+                  onClose={() => console.log('Close block: be')}
+                  onSave={() => console.log('Save block: be')}
                 />
               }
             >

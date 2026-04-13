@@ -7,7 +7,6 @@
  */
 
 import type { Editor } from '@tiptap/react';
-import { insertTextWithInkBleed } from '../renderer/speculative-renderer';
 
 export interface TableState {
   /** Whether we're currently parsing a table */
@@ -109,7 +108,7 @@ export function renderTableSkeleton(colCount: number = 3): string {
 }
 
 /**
- * Stream table cell content with ink bleed animation
+ * Stream table cell content
  * Called once cell structure is confirmed
  */
 export function streamCellContent(
@@ -120,7 +119,9 @@ export function streamCellContent(
 ): void {
   // Calculate position in document for this cell
   // This is approximate - actual implementation would track cell positions
-  insertTextWithInkBleed(editor, content);
+  const { tr } = editor.state;
+  tr.insertText(content, tr.selection.from);
+  editor.view.dispatch(tr);
 }
 
 /**

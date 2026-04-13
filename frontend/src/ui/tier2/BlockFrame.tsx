@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import HeaderActions from '@/ui/tier2/HeaderActions';
-import type { ElementState, HeaderActionsProps } from '@/ui/types';
+import ResizeHandle from '@/ui/tier1/ResizeHandle';
+import type { ElementState } from '@/ui/types';
 import { defaultElementState, HEADER_CLASSES, TITLE_CLASSES } from '@/ui/types';
 import {
   HIDDEN_OVERLAY_CLASSES,
@@ -29,6 +30,10 @@ export interface BlockFrameProps {
   /* Title editing */
   onTitleChange?: (title: string) => void;
 
+  /* Actions */
+  onClose?: () => void;
+  onSave?: () => void;
+
   /* ── Legacy: pass a custom header node (e.g. BlockHeader) ── */
   headerSlot?: React.ReactNode;
 }
@@ -45,12 +50,15 @@ export default function BlockFrame({
   isReorderMoving = false,
   onReorderCancel,
   onTitleChange,
+  onClose,
+  onSave,
   headerSlot,
 }: BlockFrameProps) {
-  const { folded = false, locked = false, hidden = false } = state;
+  const { folded = false, locked = false, hidden = false, height } = state;
   const [isEditing, setIsEditing] = useState(false);
   const [editTitle, setEditTitle] = useState(title || '');
   const inputRef = useRef<HTMLInputElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
 
   const isLocked = !!locked;
   const isHidden = !!hidden;
@@ -96,6 +104,44 @@ export default function BlockFrame({
     },
     [commitTitle, title],
   );
+
+  const handleResize = useCallback(
+    (deltaY: number) => {
+      if (!onStateChange || !contentRef.current) return;
+      const currentHeight = height ?? contentRef.current.offsetHeight;
+      const scrollHeight = contentRef.current.scrollHeight;
+
+      let nextHeight = currentHeight + deltaY;
+
+      // Minimum height to keep block usable
+      nextHeight = Math.max(60, nextHeight);
+
+      // Max height: don't exceed scrollHeight to avoid blank space
+      // If we are already at or above scrollHeight, don't allow increasing further
+      if (deltaY > 0 && currentHeight >= scrollHeight) {
+        return;
+      }
+
+      // Cap at scrollHeight when stretching
+      nextHeight = Math.min(nextHeight, scrollHeight);
+
+      if (nextHeight !== height) {
+        onStateChange({ ...state, height: nextHeight });
+      }
+    },
+    [state, height, onStateChange]
+  );
+
+  const handleResizeEnd = useCallback(() => {
+    if (!onStateChange || !contentRef.current) return;
+    const currentHeight = height;
+    const scrollHeight = contentRef.current.scrollHeight;
+
+    // If we've resized back to (or beyond) the natural height, reset to auto (undefined)
+    if (currentHeight && currentHeight >= scrollHeight) {
+      onStateChange({ ...state, height: undefined });
+    }
+  }, [state, height, onStateChange]);
 
   // ── Built-in header (new API) ──
   const hasBuiltInHeader = !headerSlot && (type || title || onStateChange || onReorderClick);
@@ -161,13 +207,15 @@ export default function BlockFrame({
 
           {/* Actions: lock, eye, reorder, fold — or moving badge + cancel */}
           <HeaderActions
-            state={{ locked: isLocked, hidden: isHidden, folded: isFolded }}
+            state={{ locked: isLocked, hidden: isHidden, folded: isFolded, height }}
             onStateChange={(next) => handleStateChange(next as BlockFrameState)}
             showReorder={!!onReorderClick}
             onReorderClick={onReorderClick}
             isReorderMoving={isReorderMoving}
             onReorderCancel={onReorderCancel}
             showFold={true}
+            onClose={onClose}
+            onSave={onSave}
           />
         </div>
       )}
@@ -181,9 +229,21 @@ export default function BlockFrame({
 
       {/* ── Content (hidden when folded) ── */}
       {!isFolded && (
-        <div className="p-4 sm:p-6 w-full min-w-0">
-          {children}
-        </div>
+        <>
+          <div
+            ref={contentRef}
+            className={[
+              'p-4 sm:p-6 w-full min-w-0',
+              height ? 'overflow-y-auto' : '',
+            ].filter(Boolean).join(' ')}
+            style={height ? { height: `${height}px` } : undefined}
+          >
+            {children}
+          </div>
+          {!isHidden && !isLocked && !isReorderMoving && (
+            <ResizeHandle onResize={handleResize} onResizeEnd={handleResizeEnd} />
+          )}
+        </>
       )}
 
       {/* ── Hidden overlay ── */}

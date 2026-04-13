@@ -152,66 +152,8 @@ function getMarkType(type: string, schema: any): any {
 }
 
 /**
- * Insert text with ink bleed animation
- * Creates character spans with fade-in effect
- */
-export function insertTextWithInkBleed(
-  editor: Editor,
-  text: string,
-  position?: number
-): void {
-  const { tr } = editor.state;
-  const pos = position ?? tr.selection.from;
-
-  // Insert text
-  tr.insertText(text, pos);
-  editor.view.dispatch(tr);
-  
-  // Apply ink bleed animation to newly inserted characters
-  applyInkBleedToRange(editor, pos, pos + text.length);
-}
-
-/**
- * Apply ink bleed CSS to a range in the editor
- */
-function applyInkBleedToRange(
-  editor: Editor,
-  from: number,
-  to: number
-): void {
-  const dom = editor.view.domAtPos?.(from);
-  if (!dom) return;
-  
-  // Find the text node and apply animation classes
-  const node = dom.node;
-  if (node.nodeType === Node.TEXT_NODE) {
-    const parent = node.parentElement;
-    if (parent) {
-      // Wrap each character in a span with ink bleed animation
-      // This is expensive, so we do it sparingly
-      const text = node.textContent || '';
-      parent.innerHTML = text
-        .split('')
-        .map((char, i) => {
-          const delay = i * 20; // 20ms stagger
-          return `<span class="ink-bleed-char" style="animation: inkBleed 180ms ease-out ${delay}ms both; display: inline;">${escapeHtml(char)}</span>`;
-        })
-        .join('');
-    }
-  }
-}
-
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;');
-}
-
-/**
  * Batch insert multiple text segments
+ * Simple insertion without any animation effects
  */
 export function batchInsertText(
   editor: Editor,
@@ -220,21 +162,16 @@ export function batchInsertText(
 ): void {
   // Sort by position
   segments.sort((a, b) => a.pos - b.pos);
-  
+
   // Process in batches
   for (let i = 0; i < segments.length; i += batchSize) {
     const batch = segments.slice(i, i + batchSize);
-    
+
     // Single transaction for the batch
     const tr = editor.state.tr;
     for (const segment of batch) {
       tr.insertText(segment.text, segment.pos);
     }
     editor.view.dispatch(tr);
-    
-    // Apply ink bleed to each segment
-    for (const segment of batch) {
-      applyInkBleedToRange(editor, segment.pos, segment.pos + segment.text.length);
-    }
   }
 }

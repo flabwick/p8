@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useRef, useCallback } from 'react';
 import IconButton from '@/ui/tier1/IconButton';
 import ActionButton from '@/ui/tier1/ActionButton';
 import VersionIndicator from '@/ui/tier1/VersionIndicator';
 import Dropdown from '@/ui/tier1/Dropdown';
 import AddDropdown from '@/ui/tier1/AddDropdown';
+import ResizeHandle from '@/ui/tier1/ResizeHandle';
 import type { AddType } from '@/ui/tier1/AddDropdown';
 import type { ActionButtonState } from '@/ui/tier1/ActionButton';
 import type { VersionActionPayload } from '@/ui/tier1/versionNavigator';
@@ -122,10 +123,43 @@ export default function Card({
   isReorderMoving = false,
   onReorderCancel,
 }: CardProps) {
-  const { folded = false, hidden = false } = state;
+  const { folded = false, hidden = false, height } = state;
+  const contentRef = useRef<HTMLDivElement>(null);
 
   const isHidden = !!hidden;
   const isFolded = !!folded;
+
+  const handleResize = useCallback(
+    (deltaY: number) => {
+      if (!onStateChange || !contentRef.current) return;
+      const currentHeight = height ?? contentRef.current.offsetHeight;
+      const scrollHeight = contentRef.current.scrollHeight;
+
+      let nextHeight = currentHeight + deltaY;
+      nextHeight = Math.max(80, nextHeight);
+
+      if (deltaY > 0 && currentHeight >= scrollHeight) {
+        return;
+      }
+
+      nextHeight = Math.min(nextHeight, scrollHeight);
+
+      if (nextHeight !== height) {
+        onStateChange({ ...state, height: nextHeight });
+      }
+    },
+    [state, height, onStateChange]
+  );
+
+  const handleResizeEnd = useCallback(() => {
+    if (!onStateChange || !contentRef.current) return;
+    const currentHeight = height;
+    const scrollHeight = contentRef.current.scrollHeight;
+
+    if (currentHeight && currentHeight >= scrollHeight) {
+      onStateChange({ ...state, height: undefined });
+    }
+  }, [state, height, onStateChange]);
 
   return (
     <CascadeProvider parentState={state}>
@@ -199,7 +233,14 @@ export default function Card({
         {/* ── Content + Footer (hidden when folded or reorder moving) ── */}
         {!isFolded && !isReorderMoving && (
           <>
-            <div className="relative px-3 sm:px-4 pt-0 pb-3 sm:pb-4 flex flex-col gap-3 sm:gap-4 w-full min-w-0">
+            <div
+              ref={contentRef}
+              className={[
+                'relative px-3 sm:px-4 pt-0 pb-3 sm:pb-4 flex flex-col gap-3 sm:gap-4 w-full min-w-0',
+                height ? 'overflow-y-auto' : '',
+              ].filter(Boolean).join(' ')}
+              style={height ? { height: `${height}px` } : undefined}
+            >
               {children}
             </div>
 
@@ -296,6 +337,9 @@ export default function Card({
                   className="-ml-[2px] z-[1]"
                 />
               </div>
+            )}
+            {!isHidden && !isFolded && (
+              <ResizeHandle onResize={handleResize} onResizeEnd={handleResizeEnd} />
             )}
           </>
         )}

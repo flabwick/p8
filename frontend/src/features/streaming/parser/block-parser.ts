@@ -76,7 +76,7 @@ export function parseToBlocks(md: string): Block[] {
       const level = headingMatch[1].length;
       blocks.push({
         id: blockId++,
-        html: `<h${level}>${inlineFormat(headingMatch[2])}</h${level}>`,
+        html: renderCollapsibleHeading(level, inlineFormat(headingMatch[2])),
         type: 'heading',
         complete: true,
       });
@@ -200,6 +200,31 @@ export function parseToBlocks(md: string): Block[] {
   }
 
   return blocks;
+}
+
+/**
+ * Render a collapsible heading matching the edit-mode structure.
+ * Includes the fold chevron, heading content, level marker, and options button.
+ */
+function renderCollapsibleHeading(level: number, contentHtml: string): string {
+  return `
+    <div class="collapsible-heading-wrapper" data-level="${level}" data-folded="false">
+      <div class="collapsible-heading-row">
+        <button type="button" class="fold-chevron" data-fold-toggle>
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg>
+        </button>
+        <div class="heading-content">${contentHtml}</div>
+        <span class="heading-level-marker">H${level}</span>
+        <div class="heading-options">
+          <button type="button" class="heading-dots-btn" data-fold-toggle title="Collapse">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  `.trim().replace(/\s+/g, ' ');
 }
 
 function renderTable(rows: string[][], sepIdx: number): string {

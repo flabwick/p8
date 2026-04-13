@@ -10,3 +10,4 @@ export { FunctionBlockComponent } from './function';
 export { RefreshBlockComponent } from './refresh';
 export { RichTextBlockComponent } from './rich-text';
 export { TextBlockComponent } from './text';
+export { OpenBlockComponent } from './open';

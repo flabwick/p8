@@ -9,9 +9,13 @@ import { MarkdownBlockComponent } from '@/features/blocks/components/markdown';
 import { RichTextBlockComponent } from '@/features/blocks/components/rich-text';
 import { TextBlockComponent } from '@/features/blocks/components/text';
 import { TextBlockStream, type TextBlockStreamHandle } from '@/features/blocks/components/text/TextBlockStream';
+import { OpenBlockComponent } from '@/features/blocks/components/open';
 import type { MarkdownBlock } from '@/contracts/blocks/markdown';
 import type { RichTextBlock } from '@/contracts/blocks/richText';
 import type { TextBlock } from '@/contracts/blocks/text';
+import type { OpenBlock } from '@/contracts/blocks/open';
+import type { ShelfItem } from '@/ui/tier3/Shelf';
+import type { LibraryFolder, LibraryItem } from '@/ui/tier3/Library';
 import type { BlockTypeInfo } from '@/ui/tier3/BlockTypesList';
 import type { BlockFrameState } from '@/ui/tier2/BlockFrame';
 
@@ -132,6 +136,16 @@ const BLOCK_TYPES: BlockTypeInfo[] = [
       </svg>
     ),
   },
+  {
+    type: 'open',
+    label: 'Open',
+    description: 'File browser combining Shelf and Library. Search and open folders and files (no canvases).',
+    icon: (
+      <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+        <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 9.776c.112-.017.227-.026.344-.026h15.812c.117 0 .232.009.344.026m-16.5 0a2.25 2.25 0 00-1.883 2.542l.857 6a2.25 2.25 0 002.227 1.932H19.05a2.25 2.25 0 002.227-1.932l.857-6a2.25 2.25 0 00-1.883-2.542m-16.5 0V6A2.25 2.25 0 016 3.75h3.879a1.5 1.5 0 011.06.44l2.122 2.12a1.5 1.5 0 001.06.44H18A2.25 2.25 0 0120.25 9v.776" />
+      </svg>
+    ),
+  },
 ];
 
 /**
@@ -234,9 +248,13 @@ async function loadSampleMarkdown(): Promise<string> {
 function TextBlockStreamingDemo() {
   const [status, setStatus] = useState<'idle' | 'streaming' | 'done'>('idle');
   const [stats, setStats] = useState<{ chunks: number; ms: number } | null>(null);
+  const [speed, setSpeed] = useState<number>(2);
+  const [chunkDelay, setChunkDelay] = useState<number>(50);
   const streamRef = useRef<TextBlockStreamHandle>(null);
   const startTimeRef = useRef(0);
   const chunkCountRef = useRef(0);
+  const delayRef = useRef(50);
+  delayRef.current = chunkDelay;
 
   const startStream = useCallback(async () => {
     setStatus('streaming');
@@ -258,7 +276,7 @@ function TextBlockStreamingDemo() {
         pos += size;
       }
 
-      // Feed chunks with realistic timing
+      // Feed chunks with configurable timing
       let i = 0;
       function feedNext() {
         if (!streamRef.current) {
@@ -272,10 +290,7 @@ function TextBlockStreamingDemo() {
         streamRef.current.feed(chunks[i]);
         chunkCountRef.current++;
         i++;
-        const delay = Math.random() < 0.1
-          ? 150 + Math.random() * 200
-          : 25 + Math.random() * 45;
-        setTimeout(feedNext, delay);
+        setTimeout(feedNext, delayRef.current);
       }
       setTimeout(feedNext, 0);
     } catch {
@@ -291,16 +306,64 @@ function TextBlockStreamingDemo() {
     });
   }, []);
 
+  const handleSpeedChange = useCallback((newSpeed: number) => {
+    setSpeed(newSpeed);
+    streamRef.current?.setSpeed(newSpeed);
+  }, []);
+
+  const handleDelayChange = useCallback((newDelay: number) => {
+    setChunkDelay(newDelay);
+  }, []);
+
   if (status === 'streaming') {
     return (
       <div>
-        <div className="flex items-center gap-2 mb-2 px-1">
+        <div className="flex items-center gap-2 mb-2 px-1 flex-wrap">
           <div className="flex items-center gap-2 px-2 py-1 rounded-sm bg-primary/10 border border-primary/30">
             <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
             <span className="text-xs text-primary">Streaming…</span>
           </div>
+          <div className="flex items-center gap-1 text-xs text-ink-muted">
+            <span>Speed:</span>
+            <span className="tabular-nums">{speed} chars/frame</span>
+          </div>
         </div>
-        <TextBlockStream ref={streamRef} onComplete={handleComplete} />
+
+        {/* Speed controls */}
+        <div className="flex items-center gap-2 mb-3 px-1 flex-wrap">
+          <span className="text-xs font-medium text-ink-muted">Typing Speed:</span>
+          <Button variant="secondary" size="sm" onClick={() => handleSpeedChange(1)} disabled={speed === 1}>
+            1x
+          </Button>
+          <Button variant="secondary" size="sm" onClick={() => handleSpeedChange(3)}>
+            3x
+          </Button>
+          <Button variant="secondary" size="sm" onClick={() => handleSpeedChange(8)}>
+            8x
+          </Button>
+          <Button variant="secondary" size="sm" onClick={() => handleSpeedChange(20)}>
+            20x
+          </Button>
+          <Button variant="secondary" size="sm" onClick={() => handleSpeedChange(50)}>
+            50x
+          </Button>
+
+          <span className="text-xs font-medium text-ink-muted ml-3">Chunk Delay:</span>
+          <Button variant="secondary" size="sm" onClick={() => handleDelayChange(0)} disabled={chunkDelay === 0}>
+            Instant
+          </Button>
+          <Button variant="secondary" size="sm" onClick={() => handleDelayChange(25)}>
+            25ms
+          </Button>
+          <Button variant="secondary" size="sm" onClick={() => handleDelayChange(100)}>
+            100ms
+          </Button>
+          <Button variant="secondary" size="sm" onClick={() => handleDelayChange(500)}>
+            500ms
+          </Button>
+        </div>
+
+        <TextBlockStream ref={streamRef} onComplete={handleComplete} initialCharsPerFrame={speed} />
       </div>
     );
   }
@@ -315,7 +378,7 @@ function TextBlockStreamingDemo() {
                 <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
               </svg>
               <span className="text-xs text-emerald-600 tabular-nums">
-                {stats.chunks} chunks · {(stats.ms / 1000).toFixed(1)}s
+                {stats.chunks} chunks · {(stats.ms / 1000).toFixed(1)}s @ {speed} chars/frame
               </span>
             </div>
           )}
@@ -329,12 +392,50 @@ function TextBlockStreamingDemo() {
 
   return (
     <div>
-      <Button variant="primary" size="sm" onClick={startStream}>
-        <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M8 5v14l11-7z" />
-        </svg>
-        Stream sample.md
-      </Button>
+      <div className="flex items-center gap-2 mb-3 flex-wrap">
+        <Button variant="primary" size="sm" onClick={startStream}>
+          <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M8 5v14l11-7z" />
+          </svg>
+          Stream sample.md
+        </Button>
+      </div>
+
+      {/* Speed controls (visible before streaming) */}
+      <div className="flex items-center gap-2 flex-wrap">
+        <span className="text-xs font-medium text-ink-muted">Typing Speed:</span>
+        <Button variant="secondary" size="sm" onClick={() => handleSpeedChange(1)} disabled={speed === 1}>
+          1
+        </Button>
+        <Button variant="secondary" size="sm" onClick={() => handleSpeedChange(3)}>
+          3
+        </Button>
+        <Button variant="secondary" size="sm" onClick={() => handleSpeedChange(8)}>
+          8
+        </Button>
+        <Button variant="secondary" size="sm" onClick={() => handleSpeedChange(20)}>
+          20
+        </Button>
+        <Button variant="secondary" size="sm" onClick={() => handleSpeedChange(50)}>
+          50
+        </Button>
+        <span className="text-xs text-ink-muted tabular-nums">({speed} chars/frame)</span>
+
+        <span className="text-xs font-medium text-ink-muted ml-3">Chunk Delay:</span>
+        <Button variant="secondary" size="sm" onClick={() => handleDelayChange(0)} disabled={chunkDelay === 0}>
+          0ms
+        </Button>
+        <Button variant="secondary" size="sm" onClick={() => handleDelayChange(25)}>
+          25ms
+        </Button>
+        <Button variant="secondary" size="sm" onClick={() => handleDelayChange(100)}>
+          100ms
+        </Button>
+        <Button variant="secondary" size="sm" onClick={() => handleDelayChange(500)}>
+          500ms
+        </Button>
+        <span className="text-xs text-ink-muted tabular-nums">({chunkDelay}ms)</span>
+      </div>
     </div>
   );
 }
@@ -773,7 +874,86 @@ const config = { theme: 'dark', port: 34567 };
       ),
     },
   ],
+  open: [
+    {
+      title: 'File Browser',
+      children: <OpenBlockDemo />,
+    },
+  ],
 };
+
+// ── Mock data for Open block ──────────────────────────────────
+
+const mockOpenShelfItems: ShelfItem[] = [
+  { id: 'shelf-1', name: 'API_Documentation_v3.md', type: 'file', createdAt: new Date(Date.now() - 30 * 60 * 1000), filePath: '/shelf/API_Documentation_v3.md' },
+  { id: 'shelf-2', name: 'Data Transformation Script', type: 'function', createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000), filePath: '/shelf/transform.js' },
+  { id: 'shelf-3', name: 'Research_Paper_Summary.pdf', type: 'file', createdAt: new Date(Date.now() - 24 * 60 * 60 * 1000), filePath: '/shelf/research.pdf' },
+  { id: 'shelf-4', name: 'Image Analysis Output', type: 'file', createdAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000), filePath: '/shelf/output.png' },
+  { id: 'shelf-5', name: 'Backend_Refactor_Plan.txt', type: 'file', createdAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000), filePath: '/shelf/refactor.txt' },
+  { id: 'shelf-6', name: 'Database Schema Export', type: 'file', createdAt: new Date(Date.now() - 6 * 24 * 60 * 60 * 1000), filePath: '/shelf/schema.sql' },
+  { id: 'shelf-7', name: 'Unit Testing Suite', type: 'function', createdAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000), filePath: '/shelf/tests.js' },
+  { id: 'shelf-8', name: 'UI_Kit_v2.figma', type: 'file', createdAt: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000), filePath: '/shelf/ui-kit.figma' },
+  { id: 'shelf-9', name: 'Process_Payment_Function', type: 'function', createdAt: new Date(Date.now() - 9 * 24 * 60 * 60 * 1000), filePath: '/shelf/payments.js' },
+  { id: 'shelf-10', name: 'Customer_Feedback_Q1.csv', type: 'file', createdAt: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000), filePath: '/shelf/feedback.csv' },
+];
+
+const mockOpenLibraryFolders: LibraryFolder[] = [
+  {
+    id: 'lib-projects', name: 'Projects', path: '/library/projects',
+    items: [
+      { id: 'lib-2', name: 'User research Summary', type: 'file', filePath: '/library/projects/research.md' },
+      { id: 'lib-2-1', name: 'Project Timeline', type: 'file', filePath: '/library/projects/timeline.pdf' },
+    ],
+    subfolders: [
+      { id: 'lib-archive', name: 'Archive', path: '/library/projects/archive', items: [{ id: 'lib-4', name: 'Legacy API Docs', type: 'file', filePath: '/library/projects/archive/legacy.md' }], subfolders: [] },
+      { id: 'lib-design', name: 'Design Assets', path: '/library/projects/design', items: [
+        { id: 'lib-d-1', name: 'Logo_Final.svg', type: 'file', filePath: '/library/projects/design/logo.svg' },
+        { id: 'lib-d-2', name: 'Brand_Guidelines.pdf', type: 'file', filePath: '/library/projects/design/brand.pdf' },
+      ], subfolders: [] },
+    ],
+  },
+  {
+    id: 'lib-reference', name: 'Reference', path: '/library/reference',
+    items: [
+      { id: 'lib-7', name: 'TypeScript Style Guide', type: 'file', filePath: '/library/reference/ts-style.md' },
+      { id: 'lib-8', name: 'Architecture Decision Records', type: 'file', filePath: '/library/reference/adr.md' },
+      { id: 'lib-9', name: 'API Best Practices', type: 'file', filePath: '/library/reference/api.md' },
+      { id: 'lib-10', name: 'Security Protocol', type: 'file', filePath: '/library/reference/security.md' },
+    ],
+    subfolders: [],
+  },
+];
+
+const mockOpenRootItems: LibraryItem[] = [
+  { id: 'lib-root-1', name: 'README.md', type: 'file', filePath: '/library/README.md' },
+  { id: 'lib-root-2', name: 'CONTRIBUTING.md', type: 'file', filePath: '/library/CONTRIBUTING.md' },
+  { id: 'lib-root-3', name: 'LICENSE', type: 'file', filePath: '/library/LICENSE' },
+];
+
+// ── Open Block Demo Wrapper ───────────────────────────────────
+
+function OpenBlockDemo() {
+  const [payload, setPayload] = useState<OpenBlock['payload']>({ searchQuery: '', activeTab: 'shelf' });
+
+  const mockBlock: OpenBlock = {
+    id: 'demo-open',
+    type: 'open',
+    payload,
+    state: { locked: false, hidden: false, folded: false },
+  };
+
+  return (
+    <OpenBlockComponent
+      block={mockBlock}
+      onUpdate={(p) => setPayload((prev) => ({ ...prev, ...p }))}
+      shelfItems={mockOpenShelfItems}
+      libraryFolders={mockOpenLibraryFolders}
+      libraryRootItems={mockOpenRootItems}
+      onShelfItemOpen={(item) => console.log('Open shelf item:', item.name)}
+      onLibraryItemOpen={(item) => console.log('Open library item:', item.name)}
+    />
+  );
+}
 
 export default function BlocksPlayground() {
   const router = useRouter();
@@ -843,6 +1023,8 @@ export default function BlocksPlayground() {
                   onTitleChange={handleTitleChange(key)}
                   state={getBlockState(key)}
                   onStateChange={setBlockState(key)}
+                  onClose={() => console.log(`Close block: ${key}`)}
+                  onSave={() => console.log(`Save block: ${key}`)}
                 >
                   {demo.children}
                 </BlockFrame>
@@ -856,6 +1038,8 @@ export default function BlocksPlayground() {
                 title="Test Streaming"
                 state={{ locked: false, hidden: false, folded: false }}
                 onStateChange={() => {}}
+                onClose={() => console.log('Close streaming block')}
+                onSave={() => console.log('Save streaming block')}
               >
                 <TextBlockStreamingDemo />
               </BlockFrame>

@@ -105,6 +105,20 @@ export const playgrounds: PlaygroundItem[] = [
     icon: '🖼️',
     tier: 3,
   },
+  {
+    id: 'sidebar',
+    name: 'Sidebar',
+    description: 'Shelf, Library, and Roles file management',
+    icon: '📚',
+    tier: 3,
+  },
+  {
+    id: 'app-container',
+    name: 'AppContainer',
+    description: 'Full-screen shell with header, sidebar, and main panel',
+    icon: '🖥️',
+    tier: 3,
+  },
 ];
 
 export function getPlayground(id: string): PlaygroundItem | undefined {

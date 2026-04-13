@@ -276,6 +276,8 @@ function CanvasContent() {
                             onReorderClick={() => handleReorderBlock(card.id, block.id)}
                             isReorderMoving={isMovingBlock}
                             onReorderCancel={cancelReorder}
+                            onClose={() => console.log(`Close block: ${block.id}`)}
+                            onSave={() => console.log(`Save block: ${block.id}`)}
                           >
                             <p className="text-sm text-ink font-mono">{block.content}</p>
                           </BlockFrame>

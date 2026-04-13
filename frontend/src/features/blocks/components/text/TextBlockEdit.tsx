@@ -47,7 +47,7 @@ export function TextBlockEdit({ content, onChange, className }: TextBlockEditPro
     },
     editorProps: {
       attributes: {
-        class: 'prose prose-sm max-w-none focus:outline-none min-h-[300px] p-4',
+        class: 'prose prose-sm max-w-none focus:outline-none p-4',
       },
     },
   });
@@ -103,20 +103,30 @@ export function TextBlockEdit({ content, onChange, className }: TextBlockEditPro
     <div className={`text-block-container flex flex-col ${className ?? ''}`}>
       <style>{`
         .text-editor .ProseMirror {
-          min-height: 300px;
           padding: 1rem;
-          border: 3px solid var(--color-ink);
           background: var(--color-surface-raised);
           color: var(--color-ink);
           font-family: var(--font-sans);
         }
         .text-editor .ProseMirror:focus {
           outline: none;
-          box-shadow: 3px 3px 0 0 var(--color-ink);
         }
         .text-editor .ProseMirror p {
           margin: 0.5em 0;
           line-height: 1.7;
+        }
+        .text-editor .ProseMirror ul, .text-editor .ProseMirror ol {
+          margin: 0.5em 0;
+          padding-left: 1.5em;
+        }
+        .text-editor .ProseMirror ul { list-style-type: disc; }
+        .text-editor .ProseMirror ol { list-style-type: decimal; }
+        .text-editor .ProseMirror li {
+          margin: 0.2em 0;
+          line-height: 1.6;
+        }
+        .text-editor .ProseMirror li::marker {
+          color: var(--color-ink, inherit);
         }
         .collapsible-heading-wrapper {
           position: relative;

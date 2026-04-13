@@ -35,6 +35,10 @@ export interface StreamingConfig {
   onTokens?: (tokens: ParsedToken[], raw: string) => void;
   /** Callback when raw characters are consumed (for progress) */
   onProgress?: (consumed: number, total: number) => void;
+  /** Enable chunk-rate adaptive pacing */
+  enableChunkRateAdaptation?: boolean;
+  /** Window size for measuring chunk arrival rate (in ms) */
+  chunkRateWindow?: number;
 }
 
 export const DEFAULT_CONFIG: StreamingConfig = {
@@ -45,6 +49,8 @@ export const DEFAULT_CONFIG: StreamingConfig = {
   slowFrameThreshold: 20,
   fastFrameThreshold: 14,
   minFrameInterval: 0,
+  enableChunkRateAdaptation: true,
+  chunkRateWindow: 500,
 };
 
 /** Optimized config for low-end devices */
@@ -91,6 +97,12 @@ export interface StreamController {
   getTotalChars: () => number;
   /** Total characters processed (committed to editor) */
   getCommittedChars: () => number;
+  /** Get current chars per frame */
+  getCharsPerFrame: () => number;
+  /** Set chars per frame */
+  setCharsPerFrame: (value: number) => void;
+  /** Get adaptive state for display */
+  getAdaptiveState: () => { charsPerFrame: number; bufferLength: number; chunkRate: number };
 }
 
 export class StreamingEngine {
@@ -108,6 +120,10 @@ export class StreamingEngine {
   private onProgress: StreamingConfig['onProgress'];
   private onComplete: StreamingConfig['onComplete'];
 
+  // Chunk arrival rate tracking
+  private chunkArrivalTimes: Array<{ time: number; chars: number }> = [];
+  private baseCharsPerFrame: number;
+
   constructor(
     parserState: ParserState,
     config: StreamingConfig = DEFAULT_CONFIG,
@@ -119,6 +135,7 @@ export class StreamingEngine {
   ) {
     this.parserState = parserState;
     this.config = resolveConfig(config);
+    this.baseCharsPerFrame = this.config.charsPerFrame;
     this.onTokens = callbacks.onTokens;
     this.onProgress = callbacks.onProgress;
     this.onComplete = callbacks.onComplete;
@@ -134,6 +151,9 @@ export class StreamingEngine {
       isActive: () => this.running,
       getTotalChars: () => this.totalChars,
       getCommittedChars: () => this.committedChars,
+      getCharsPerFrame: () => this.getCharsPerFrame(),
+      setCharsPerFrame: (value: number) => this.setCharsPerFrame(value),
+      getAdaptiveState: () => this.getAdaptiveState(),
     };
   }
 
@@ -160,6 +180,18 @@ export class StreamingEngine {
     if (this.completed) return;
     this.buffer += chunk;
     this.totalChars += chunk.length;
+
+    // Track chunk arrival for adaptive pacing
+    if (this.config.enableChunkRateAdaptation) {
+      const now = performance.now();
+      this.chunkArrivalTimes.push({ time: now, chars: chunk.length });
+
+      // Remove old entries outside the window
+      const windowSize = this.config.chunkRateWindow || 500;
+      const cutoff = now - windowSize;
+      this.chunkArrivalTimes = this.chunkArrivalTimes.filter(entry => entry.time >= cutoff);
+    }
+
     // Start the loop if not already running
     if (!this.running) {
       this.start();
@@ -245,6 +277,7 @@ export class StreamingEngine {
     const avg =
       this.frameTimes.reduce((a, b) => a + b, 0) / this.frameTimes.length;
 
+    // Frame performance-based adaptation
     if (avg > this.config.slowFrameThreshold) {
       this.config.charsPerFrame = Math.max(
         this.config.minCharsPerFrame,
@@ -254,6 +287,62 @@ export class StreamingEngine {
       this.config.charsPerFrame = Math.min(
         this.config.maxCharsPerFrame,
         this.config.charsPerFrame + 1,
+      );
+    }
+
+    // Chunk arrival rate-based adaptation
+    if (this.config.enableChunkRateAdaptation) {
+      this.adaptToChunkRate();
+    }
+  }
+
+  /**
+   * Adapt chars per frame based on chunk arrival rate.
+   * If chunks are arriving fast, increase chars/frame to keep up.
+   * If chunks are arriving slowly, decrease chars/frame to avoid buffer bloat.
+   */
+  private adaptToChunkRate(): void {
+    if (this.chunkArrivalTimes.length < 2) return;
+
+    const now = performance.now();
+    const windowSize = this.config.chunkRateWindow || 500;
+    const cutoff = now - windowSize;
+
+    // Filter to recent chunks
+    const recentChunks = this.chunkArrivalTimes.filter(e => e.time >= cutoff);
+    if (recentChunks.length < 2) return;
+
+    // Calculate chunk arrival rate (chars per second)
+    const timeSpan = recentChunks[recentChunks.length - 1].time - recentChunks[0].time;
+    if (timeSpan < 50) return; // Need at least 50ms of data
+
+    const totalCharsInWindow = recentChunks.reduce((sum, e) => sum + e.chars, 0);
+    const charsPerSecond = (totalCharsInWindow / timeSpan) * 1000;
+
+    // Target: consume chars at roughly the same rate they arrive
+    // At 60fps, we get ~60 frames per second
+    // So chars/frame should be charsPerSecond / 60
+    const targetCharsPerFrame = Math.max(
+      this.config.minCharsPerFrame,
+      Math.min(
+        this.config.maxCharsPerFrame,
+        Math.round(charsPerSecond / 60)
+      )
+    );
+
+    // Smoothly adjust toward target (avoid abrupt changes)
+    const currentCharsPerFrame = this.config.charsPerFrame;
+    const diff = targetCharsPerFrame - currentCharsPerFrame;
+
+    if (Math.abs(diff) > 0) {
+      // Move 20% of the way toward target per frame for smoothness
+      const adjustment = Math.sign(diff) * Math.max(1, Math.round(Math.abs(diff) * 0.2));
+      this.config.charsPerFrame = Math.max(
+        this.config.minCharsPerFrame,
+        Math.min(
+          this.config.maxCharsPerFrame,
+          currentCharsPerFrame + adjustment
+        )
       );
     }
   }
@@ -274,5 +363,42 @@ export class StreamingEngine {
 
   isCompleted(): boolean {
     return this.completed;
+  }
+
+  /** Get current chars per frame setting */
+  getCharsPerFrame(): number {
+    return this.config.charsPerFrame;
+  }
+
+  /** Manually set chars per frame (for demo controls) */
+  setCharsPerFrame(value: number): void {
+    this.config.charsPerFrame = Math.max(
+      this.config.minCharsPerFrame,
+      Math.min(this.config.maxCharsPerFrame, value)
+    );
+    this.baseCharsPerFrame = this.config.charsPerFrame;
+  }
+
+  /** Get adaptive pacing state for display */
+  getAdaptiveState(): { charsPerFrame: number; bufferLength: number; chunkRate: number } {
+    const recentChunks = this.chunkArrivalTimes.filter(e => {
+      const windowSize = this.config.chunkRateWindow || 500;
+      return e.time >= performance.now() - windowSize;
+    });
+
+    let chunkRate = 0;
+    if (recentChunks.length >= 2) {
+      const timeSpan = recentChunks[recentChunks.length - 1].time - recentChunks[0].time;
+      if (timeSpan > 0) {
+        const totalChars = recentChunks.reduce((sum, e) => sum + e.chars, 0);
+        chunkRate = (totalChars / timeSpan) * 1000; // chars per second
+      }
+    }
+
+    return {
+      charsPerFrame: this.config.charsPerFrame,
+      bufferLength: this.buffer.length,
+      chunkRate,
+    };
   }
 }

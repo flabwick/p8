@@ -23,6 +23,7 @@ import { FunctionBlock } from './blocks/function';
 import { RefreshBlock } from './blocks/refresh';
 import { RichTextBlock } from './blocks/richText';
 import { TextBlock } from './blocks/text';
+import { OpenBlock } from './blocks/open';
 
 export type Block =
   | MarkdownBlock
@@ -35,4 +36,5 @@ export type Block =
   | FunctionBlock
   | RefreshBlock
   | RichTextBlock
-  | TextBlock;
+  | TextBlock
+  | OpenBlock;

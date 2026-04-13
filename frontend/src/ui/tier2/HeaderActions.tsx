@@ -53,6 +53,18 @@ const ChevronDownIcon = ({ folded }: { folded: boolean }) => (
   </svg>
 );
 
+const PlusIcon = (
+  <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+    <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+  </svg>
+);
+
+const XIcon = (
+  <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+  </svg>
+);
+
 const CancelXIcon = (
   <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
     <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -99,6 +111,8 @@ export default function HeaderActions({
   isReorderMoving = false,
   onReorderCancel,
   showFold = true,
+  onClose,
+  onSave,
 }: HeaderActionsProps) {
   const { locked, hidden, folded } = state;
 
@@ -117,12 +131,23 @@ export default function HeaderActions({
       ) : (
         /* ── Normal mode: lock, eye, reorder, fold ── */
         <div className="flex items-center gap-1 sm:gap-1.5 ml-auto">
+          {/* Save */}
+          {onSave && (
+            <IconButton
+              icon={PlusIcon}
+              onClick={onSave}
+              aria-label="Save"
+              title="Save"
+            />
+          )}
+
           {/* Lock */}
           <IconButton
             icon={locked ? LockClosedIcon : LockOpenIcon}
             onClick={() => onStateChange(nextLockState(state))}
             isActive={locked}
             aria-label={locked ? 'Unlock' : 'Lock'}
+            title={locked ? 'Unlock' : 'Lock'}
           />
 
           {/* Eye — only visible when locked */}
@@ -132,6 +157,7 @@ export default function HeaderActions({
               onClick={() => onStateChange(nextHiddenState(state))}
               isActive={hidden}
               aria-label={hidden ? 'Show' : 'Hide'}
+              title={hidden ? 'Show' : 'Hide'}
             />
           )}
 
@@ -141,6 +167,7 @@ export default function HeaderActions({
               icon={ReorderIcon}
               onClick={onReorderClick}
               aria-label="Reorder"
+              title="Reorder"
             />
           )}
 
@@ -151,6 +178,17 @@ export default function HeaderActions({
               onClick={() => onStateChange(nextFoldState(state))}
               isActive={folded}
               aria-label={folded ? 'Expand' : 'Fold'}
+              title={folded ? 'Expand' : 'Fold'}
+            />
+          )}
+
+          {/* Close */}
+          {onClose && (
+            <IconButton
+              icon={XIcon}
+              onClick={onClose}
+              aria-label="Close"
+              title="Close"
             />
           )}
         </div>
@@ -168,4 +206,6 @@ export {
   ReorderIcon,
   ChevronDownIcon,
   CancelXIcon,
+  PlusIcon,
+  XIcon as CloseIcon,
 };

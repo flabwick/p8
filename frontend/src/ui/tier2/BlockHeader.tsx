@@ -11,7 +11,6 @@ import Badge from '@/ui/tier1/Badge';
 import HeaderActions from '@/ui/tier2/HeaderActions';
 import type { BadgeVariant } from '@/ui/tier1/Badge';
 import type { BlockFrameState } from '@/ui/tier2/BlockFrame';
-import type { HeaderActionsProps } from '@/ui/types';
 import { HEADER_CLASSES, TITLE_CLASSES } from '@/ui/types';
 
 export interface BlockHeaderProps {
@@ -29,6 +28,10 @@ export interface BlockHeaderProps {
 
   /* Title editing */
   onTitleChange?: (title: string) => void;
+
+  /* Actions */
+  onClose?: () => void;
+  onSave?: () => void;
 }
 
 export default function BlockHeader({
@@ -42,6 +45,8 @@ export default function BlockHeader({
   isReorderMoving = false,
   onReorderCancel,
   onTitleChange,
+  onClose,
+  onSave,
 }: BlockHeaderProps) {
   const { locked = false, hidden = false, folded = false } = state;
   const [isEditing, setIsEditing] = useState(false);
@@ -124,13 +129,15 @@ export default function BlockHeader({
 
       {/* Actions: lock, eye, reorder, fold — or moving badge + cancel */}
       <HeaderActions
-        state={{ locked, hidden, folded }}
+        state={state}
         onStateChange={(next) => handleChange(next as BlockFrameState)}
         showReorder={!!onReorderClick}
         onReorderClick={onReorderClick}
         isReorderMoving={isReorderMoving}
         onReorderCancel={onReorderCancel}
         showFold={true}
+        onClose={onClose}
+        onSave={onSave}
       />
     </div>
   );

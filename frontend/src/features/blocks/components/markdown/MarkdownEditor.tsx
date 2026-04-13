@@ -721,7 +721,7 @@ export function MarkdownEditor({ content, onChange, readOnly = false }: Markdown
           bracketMatching: false, closeBrackets: false, autocompletion: false,
           highlightActiveLine: false, highlightSelectionMatches: false, searchKeymap: false,
         }}
-        className="min-h-[200px] bg-transparent"
+        className="bg-transparent"
       />
     </div>
   );

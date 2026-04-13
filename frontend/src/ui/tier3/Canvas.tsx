@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useRef, useCallback } from 'react';
 import HeaderActions from '@/ui/tier2/HeaderActions';
+import ResizeHandle from '@/ui/tier1/ResizeHandle';
 import type { ElementState } from '@/ui/types';
 import { defaultElementState, HEADER_CLASSES, TITLE_CLASSES } from '@/ui/types';
 import {
@@ -35,7 +36,8 @@ export default function Canvas({
   isReorderMoving = false,
   onReorderCancel,
 }: CanvasProps) {
-  const { folded = false, locked = false, hidden = false } = state;
+  const { folded = false, locked = false, hidden = false, height } = state;
+  const contentRef = useRef<HTMLDivElement>(null);
 
   const isLocked = !!locked;
   const isHidden = !!hidden;
@@ -43,6 +45,38 @@ export default function Canvas({
 
   const noopStateChange = () => {};
   const handleStateChange = onStateChange || noopStateChange;
+
+  const handleResize = useCallback(
+    (deltaY: number) => {
+      if (!onStateChange || !contentRef.current) return;
+      const currentHeight = height ?? contentRef.current.offsetHeight;
+      const scrollHeight = contentRef.current.scrollHeight;
+
+      let nextHeight = currentHeight + deltaY;
+      nextHeight = Math.max(120, nextHeight);
+
+      if (deltaY > 0 && currentHeight >= scrollHeight) {
+        return;
+      }
+
+      nextHeight = Math.min(nextHeight, scrollHeight);
+
+      if (nextHeight !== height) {
+        onStateChange({ ...state, height: nextHeight });
+      }
+    },
+    [state, height, onStateChange]
+  );
+
+  const handleResizeEnd = useCallback(() => {
+    if (!onStateChange || !contentRef.current) return;
+    const currentHeight = height;
+    const scrollHeight = contentRef.current.scrollHeight;
+
+    if (currentHeight && currentHeight >= scrollHeight) {
+      onStateChange({ ...state, height: undefined });
+    }
+  }, [state, height, onStateChange]);
 
   return (
     <div
@@ -70,7 +104,7 @@ export default function Canvas({
 
           {/* Actions: lock, eye, reorder, fold */}
           <HeaderActions
-            state={{ locked: isLocked, hidden: isHidden, folded: isFolded }}
+            state={{ locked: isLocked, hidden: isHidden, folded: isFolded, height }}
             onStateChange={(next) => handleStateChange(next as CanvasState)}
             showReorder={!!onReorderClick}
             onReorderClick={onReorderClick}
@@ -83,9 +117,21 @@ export default function Canvas({
 
       {/* ── Body ── */}
       {!isFolded && (
-        <div className="relative flex-1 p-3 sm:p-4 flex flex-col gap-3 sm:gap-4 min-w-0">
-          {children}
-        </div>
+        <>
+          <div
+            ref={contentRef}
+            className={[
+              'relative flex-1 p-3 sm:p-4 flex flex-col gap-3 sm:gap-4 min-w-0',
+              height ? 'overflow-y-auto' : '',
+            ].filter(Boolean).join(' ')}
+            style={height ? { height: `${height}px` } : undefined}
+          >
+            {children}
+          </div>
+          {!isHidden && !isLocked && (
+            <ResizeHandle onResize={handleResize} onResizeEnd={handleResizeEnd} />
+          )}
+        </>
       )}
 
       {/* ── Hidden overlay ── */}

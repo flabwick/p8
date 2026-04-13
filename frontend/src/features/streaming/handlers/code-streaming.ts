@@ -7,7 +7,6 @@
  */
 
 import type { Editor } from '@tiptap/react';
-import { insertTextWithInkBleed } from '../renderer/speculative-renderer';
 
 export interface CodeBlockState {
   /** Whether we're in a code block */
@@ -111,17 +110,20 @@ export function processCodeChunk(
 
 /**
  * Stream code content character-by-character
+ * Simple insertion without animation effects
  */
 export function streamCodeContent(
   editor: Editor,
   content: string,
   charsAtOnce: number = 4
 ): void {
+  const { tr } = editor.state;
   // Stream in batches
   for (let i = 0; i < content.length; i += charsAtOnce) {
     const batch = content.substring(i, i + charsAtOnce);
-    insertTextWithInkBleed(editor, batch);
+    tr.insertText(batch, tr.selection.from);
   }
+  editor.view.dispatch(tr);
 }
 
 /**
