@@ -5,8 +5,7 @@ import Sidebar from '@/ui/tier3/Sidebar';
 import type { ShelfItem } from '@/ui/tier3/Shelf';
 import type { LibraryFolder, LibraryItem } from '@/ui/tier3/Library';
 import type { RoleItem } from '@/ui/tier3/Sidebar';
-
-// ── Mock Data ──────────────────────────────────────────────────
+import { useFileStore } from '@/stores/fileStore';
 
 const mockShelfItems: ShelfItem[] = [
   {
@@ -25,37 +24,16 @@ const mockShelfItems: ShelfItem[] = [
   },
   {
     id: 'shelf-3',
-    name: 'Data Transformation Script',
-    type: 'function',
-    createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000), // 2 hours ago
-    filePath: '/shelf/transform.js',
-  },
-  {
-    id: 'shelf-4',
-    name: 'Meeting Notes — Q1 Planning',
+    name: 'Project Ideas',
     type: 'canvas',
-    createdAt: new Date(Date.now() - 5 * 60 * 60 * 1000), // 5 hours ago
-    canvasId: 'canvas-meeting',
-  },
-  {
-    id: 'shelf-5',
-    name: 'Research_Paper_Summary.pdf',
-    type: 'file',
-    createdAt: new Date(Date.now() - 24 * 60 * 60 * 1000), // 1 day ago
-    filePath: '/shelf/research.pdf',
-  },
-  {
-    id: 'shelf-6',
-    name: 'Image Analysis Output',
-    type: 'file',
-    createdAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000), // 3 days ago
-    filePath: '/shelf/output.png',
+    createdAt: new Date(Date.now() - 15 * 60 * 1000), // 15 min ago
+    canvasId: 'canvas-project-ideas',
   },
 ];
 
 const mockLibraryFolders: LibraryFolder[] = [
   {
-    id: 'lib-projects',
+    id: 'lib-folder-1',
     name: 'Projects',
     path: '/library/projects',
     items: [
@@ -73,47 +51,393 @@ const mockLibraryFolders: LibraryFolder[] = [
         filePath: '/library/projects/research.md',
       },
     ],
-    subfolders: [
-      {
-        id: 'lib-projects-active',
-        name: 'Active',
-        path: '/library/projects/active',
-        items: [
-          {
-            id: 'lib-3',
-            name: 'Sprint 14 Planning',
-            type: 'canvas',
-            canvasId: 'canvas-sprint',
-          },
-        ],
-        subfolders: [],
-      },
-      {
-        id: 'lib-projects-archive',
-        name: 'Archive',
-        path: '/library/projects/archive',
-        items: [
-          {
-            id: 'lib-4',
-            name: 'Legacy API Docs',
-            type: 'file',
-            filePath: '/library/projects/archive/legacy.md',
-          },
-        ],
-        subfolders: [],
-      },
-    ],
+    subfolders: [],
   },
   {
-    id: 'lib-templates',
+    id: 'lib-folder-2',
     name: 'Templates',
     path: '/library/templates',
     items: [
       {
-        id: 'lib-5',
+        id: 'lib-3',
         name: 'Code Review Template',
+        type: 'file',
+      },
+      {
+        id: 'lib-6',
+        name: 'Meeting Notes Template',
         type: 'canvas',
-        canvasId: 'canvas-template-review',
+        canvasId: 'canvas-template-meeting',
+      },
+    ],
+    subfolders: [],
+  },
+];
+
+const mockRootItems: LibraryItem[] = [
+  {
+    id: 'lib-root-1',
+    name: 'README.md',
+    type: 'file',
+    filePath: '/library/README.md',
+  },
+  {
+    id: 'lib-root-2',
+    name: 'setup.config.js',
+    type: 'file',
+    filePath: '/library/setup.config.js',
+  },
+];
+
+const mockRoles: RoleItem[] = [
+  {
+    id: 'role-1',
+    name: 'Admin',
+    content: 'Default admin instructions...',
+    active: true,
+  },
+  {
+    id: 'role-2',
+    name: 'Editor',
+    content: 'Default editor instructions...',
+    active: false,
+  },
+];
+
+export default function SidebarPlayground() {
+  const [shelfItems, setShelfItems] = useState<ShelfItem[]>(mockShelfItems);
+  const { createFolder, loadLibrary } = useFileStore();
+  const [libraryFolders, setLibraryFolders] = useState<LibraryFolder[]>(mockLibraryFolders);
+  const [libraryRootItems, setLibraryRootItems] = useState<LibraryItem[]>(mockRootItems);
+  const [roles, setRoles] = useState<RoleItem[]>(mockRoles);
+  const [currentCanvasId, setCurrentCanvasId] = useState<string>('canvas-weekly');
+  const [lastAction, setLastAction] = useState<string>('');
+  
+  const handleLibraryFolderCreate = useCallback(async (folderId: string | null) => {
+    const folderName = prompt('Enter folder name:', 'New Folder');
+    
+    if (!folderName) {
+      return;
+    }
+
+    try {
+      const location = folderId ? `/library/${folderId}` : '/library';
+      
+      await createFolder({
+        name: folderName,
+        location: location
+      });
+      
+      // Reload library to show new folder
+      await loadLibrary();
+      setLastAction(`Created folder "${folderName}" in ${folderId ? folderId : 'Root'}`);
+    } catch (error) {
+      console.error('❌ Failed to create folder:', error);
+      setLastAction('Failed to create folder');
+    }
+  }, [createFolder, loadLibrary, libraryRootItems.length]);
+
+  const handleShelfItemOpen = useCallback((item: ShelfItem) => {
+    if (item.canvasId) {
+      setCurrentCanvasId(item.canvasId);
+    }
+    setLastAction(`Opened: ${item.name} (${item.type})`);
+  }, []);
+
+  const handleShelfItemDelete = useCallback((itemId: string) => {
+    setShelfItems((prev) => prev.filter((i) => i.id !== itemId));
+    setLastAction(`Deleted shelf item: ${itemId}`);
+  }, []);
+
+  const handleShelfItemRename = useCallback((itemId: string, newName: string) => {
+    setShelfItems((prev) =>
+      prev.map((item) => (item.id === itemId ? { ...item, name: newName } : item))
+    );
+    setLastAction(`Renamed shelf item: ${itemId} → ${newName}`);
+  }, []);
+
+  const handleShelfItemMoveAction = useCallback((itemId: string) => {
+    setShelfItems((prev) => {
+      const item = prev.find((i) => i.id === itemId);
+      if (item && item.type === 'canvas') {
+        setCurrentCanvasId(item.canvasId);
+      }
+      return prev;
+    });
+    setLastAction(`Moved shelf item to library: ${itemId}`);
+  }, []);
+
+  const handleShelfCreate = useCallback(() => {
+    const newItem: ShelfItem = {
+      id: `shelf-${Date.now()}`,
+      name: `New Canvas ${shelfItems.length + 1}`,
+      type: 'canvas',
+      createdAt: new Date(),
+      canvasId: `canvas-${Date.now()}`,
+    };
+    setShelfItems((prev) => [...prev, newItem]);
+    setLastAction('Created new canvas on shelf');
+  }, []);
+
+  const handleShelfUpload = useCallback(() => {
+    setLastAction('Upload triggered for Shelf');
+  }, []);
+
+  const handleLibraryItemOpen = useCallback((item: LibraryItem) => {
+    if (item.canvasId) {
+      setCurrentCanvasId(item.canvasId);
+    }
+    setLastAction(`Opened from library: ${item.name}`);
+  }, []);
+
+  const handleLibraryItemMove = useCallback((itemId: string, destFolderId: string | null, destPath: string) => {
+    setLastAction(`Moved library item: ${itemId} → ${destPath}`);
+  }, []);
+
+  const handleLibraryFolderMove = useCallback((folderId: string, destFolderId: string | null, destPath: string) => {
+    setLastAction(`Moved library folder: ${folderId} → ${destPath}`);
+  }, []);
+
+  const handleLibraryItemRename = useCallback((itemId: string, newName: string) => {
+    setLastAction(`Renamed library item: ${itemId} → ${newName}`);
+  }, []);
+
+  const handleLibraryItemDelete = useCallback((itemId: string) => {
+    setLastAction(`Deleted library item: ${itemId}`);
+  }, []);
+
+  const handleLibraryFolderRename = useCallback((folderId: string, newName: string) => {
+    setLastAction(`Renamed library folder: ${folderId} → ${newName}`);
+  }, []);
+
+  const handleLibraryFolderDelete = useCallback((folderId: string) => {
+    setLastAction(`Deleted library folder: ${folderId}`);
+  }, []);
+
+  const handleLibraryCanvasCreate = useCallback((folderId: string | null) => {
+    setLastAction(`Created canvas in ${folderId ?? 'Root'}`);
+  }, []);
+
+  const handleRoleToggle = useCallback((roleId: string, active: boolean) => {
+    setRoles((prev) =>
+      prev.map((role) => (role.id === roleId ? { ...role, active } : role))
+    );
+  }, []);
+
+  const handleRoleCreate = useCallback((name: string, content: string) => {
+    const newRole: RoleItem = {
+      id: `role-${Date.now()}`,
+      name,
+      content,
+      active: false,
+    };
+    setRoles((prev) => [...prev, newRole]);
+  }, []);
+
+  const handleRoleDelete = useCallback((roleId: string) => {
+    setRoles((prev) => prev.filter((role) => role.id !== roleId));
+  }, []);
+
+  const handleLibraryUpload = useCallback((folderId: string | null) => {
+    setLastAction(`Upload triggered for ${folderId ?? 'Root'}`);
+  }, []);
+
+  return (
+    <div className="canvas-workspace">
+      <div className="mb-4">
+        <h1 className="text-2xl font-bold text-ink">Sidebar Playground</h1>
+        <p className="text-sm text-ink-muted mt-1">
+          VS Code-style file management: Shelf, Library, and Roles.
+        </p>
+      </div>
+
+      <div className="flex items-center gap-3 mb-4 pb-3 border-b border-b-solid border-b-ink-light/30">
+        <button
+          type="button"
+          onClick={handleShelfCreate}
+          className="px-2.5 py-1 text-xs font-medium text-ink border border-solid border-ink-light/50 bg-transparent hover:bg-state-hover/40 rounded-sm transition-colors"
+        >
+          + Add Canvas to Shelf
+        </button>
+        <div className="flex-1" />
+        <div className="text-xs text-ink-light">
+          Canvas: <span className="font-medium text-primary">{currentCanvasId || 'none'}</span>
+        </div>
+      </div>
+
+      {lastAction && (
+        <div className="mb-3 px-2.5 py-1.5 text-xs text-ink-light bg-state-hover/20 rounded-sm">
+          {lastAction}
+        </div>
+      )}
+
+      <div className="flex overflow-hidden rounded-sm border border-solid border-ink-light/30" style={{ height: '520px' }}>
+        <div className="w-72 shrink-0 h-full overflow-hidden border-r border-r-solid border-r-ink-light/30">
+          <Sidebar
+            shelfItems={shelfItems}
+            onShelfItemOpen={handleShelfItemOpen}
+            onShelfItemDelete={handleShelfItemDelete}
+            onShelfItemRename={handleShelfItemRename}
+            onShelfItemMove={handleShelfItemMoveAction}
+            onShelfCreate={handleShelfCreate}
+            onShelfUpload={handleShelfUpload}
+            libraryFolders={libraryFolders}
+            libraryRootItems={libraryRootItems}
+            onLibraryItemOpen={handleLibraryItemOpen}
+            onLibraryItemMove={handleLibraryItemMove}
+            onLibraryFolderMove={handleLibraryFolderMove}
+            onLibraryItemRename={handleLibraryItemRename}
+            onLibraryItemDelete={handleLibraryItemDelete}
+            onLibraryFolderRename={handleLibraryFolderRename}
+            onLibraryFolderDelete={handleLibraryFolderDelete}
+            onLibraryCanvasCreate={handleLibraryCanvasCreate}
+            onLibraryFolderCreate={handleLibraryFolderCreate}
+            onLibraryUpload={handleLibraryUpload}
+            roles={roles}
+            onRoleToggle={handleRoleToggle}
+            onRoleCreate={handleRoleCreate}
+            onRoleDelete={handleRoleDelete}
+            currentCanvasId={currentCanvasId}
+          />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mt-4 text-xs text-ink-light/70">
+        <div className="px-3 py-2 border border-solid border-ink-light/20 rounded-sm">
+          <strong className="text-ink/80">Shelf</strong> — chronological dump of new files and canvases. Drag to Library to organise.
+        </div>
+        <div className="px-3 py-2 border border-solid border-ink-light/20 rounded-sm">
+          <strong className="text-ink/80">Library</strong> — organised folder tree. Drag items and folders to rearr. Drop on the left edge for Root.
+        </div>
+        <div className="px-3 py-2 border border-solid border-ink-light/20 rounded-sm">
+          <strong className="text-ink/80">Roles</strong> — text instructions sent to the AI when refreshing cards. Toggle multiple at once.
+        </div>
+      </div>
+    </div>
+  );
+}
+
+  <div className="canvas-workspace">
+    <div className="mb-4">
+      <h1 className="text-2xl font-bold text-ink">Sidebar Playground</h1>
+      <p className="text-sm text-ink-muted mt-1">
+        VS Code-style file management: Shelf, Library, and Roles.
+      </p>
+    </div>
+
+    <div className="flex items-center gap-3 mb-4 pb-3 border-b border-b-solid border-b-ink-light/30">
+      <button
+        type="button"
+        onClick={handleShelfCreate}
+        className="px-2.5 py-1 text-xs font-medium text-ink border border-solid border-ink-light/50 bg-transparent hover:bg-state-hover/40 rounded-sm transition-colors"
+      >
+        + Add Canvas to Shelf
+      </button>
+      <div className="flex-1" />
+      <div className="text-xs text-ink-light">
+        Canvas: <span className="font-medium text-primary">{currentCanvasId || 'none'}</span>
+      </div>
+    </div>
+
+    {lastAction && (
+      <div className="mb-3 px-2.5 py-1.5 text-xs text-ink-light bg-state-hover/20 rounded-sm">
+        {lastAction}
+      </div>
+    )}
+
+    <div className="flex overflow-hidden rounded-sm border border-solid border-ink-light/30" style={{ height: '520px' }}>
+      <div className="w-72 shrink-0 h-full overflow-hidden border-r border-r-solid border-r-ink-light/30">
+        <Sidebar
+          shelfItems={shelfItems}
+          onShelfItemOpen={handleShelfItemOpen}
+          onShelfItemDelete={handleShelfItemDelete}
+          onShelfItemRename={handleShelfItemRename}
+          onShelfItemMove={handleShelfItemMoveAction}
+          onShelfCreate={handleShelfCreate}
+          onShelfUpload={handleShelfUpload}
+          libraryFolders={libraryFolders}
+          libraryRootItems={libraryRootItems}
+          onLibraryItemOpen={handleLibraryItemOpen}
+          onLibraryItemMove={handleLibraryItemMove}
+          onLibraryFolderMove={handleLibraryFolderMove}
+          onLibraryItemRename={handleLibraryItemRename}
+          onLibraryItemDelete={handleLibraryItemDelete}
+          onLibraryFolderRename={handleLibraryFolderRename}
+          onLibraryFolderDelete={handleLibraryFolderDelete}
+          onLibraryCanvasCreate={handleLibraryCanvasCreate}
+          onLibraryFolderCreate={handleLibraryFolderCreate}
+          onLibraryUpload={handleLibraryUpload}
+          roles={roles}
+          onRoleToggle={handleRoleToggle}
+          onRoleCreate={handleRoleCreate}
+          onRoleDelete={handleRoleDelete}
+          currentCanvasId={currentCanvasId}
+        />
+      </div>
+    </div>
+
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mt-4 text-xs text-ink-light/70">
+      <div className="px-3 py-2 border border-solid border-ink-light/20 rounded-sm">
+        <strong className="text-ink/80">Shelf</strong> — chronological dump of new files and canvases. Drag to Library to organise.
+      </div>
+      <div className="px-3 py-2 border border-solid border-ink-light/20 rounded-sm">
+        <strong className="text-ink/80">Library</strong> — organised folder tree. Drag items and folders to rearr. Drop on the left edge for Root.
+      </div>
+      <div className="px-3 py-2 border border-solid border-ink-light/20 rounded-sm">
+        <strong className="text-ink/80">Roles</strong> — text instructions sent to the AI when refreshing cards. Toggle multiple at once.
+      </div>
+    </div>
+  </div>
+}
+
+const mockShelfItems: ShelfItem[] = [
+  {
+    id: 'shelf-1',
+    name: 'Weekly Report Draft',
+    type: 'canvas',
+    createdAt: new Date(Date.now() - 5 * 60 * 1000), // 5 min ago
+    canvasId: 'canvas-weekly',
+  },
+  {
+    id: 'shelf-2',
+    name: 'API_Documentation_v3.md',
+    type: 'file',
+    createdAt: new Date(Date.now() - 30 * 60 * 1000), // 30 min ago
+    filePath: '/shelf/API_Documentation_v3.md',
+  },
+  {
+    id: 'shelf-3',
+    name: 'Project Ideas',
+    type: 'canvas',
+    createdAt: new Date(Date.now() - 30 * 60 * 1000), // 30 min ago
+    canvasId: 'canvas-project-ideas',
+  },
+];
+
+const mockLibraryFolders: LibraryFolder[] = [
+  {
+    id: 'lib-folder-1',
+    name: 'Projects',
+    path: '/library/projects',
+    items: [
+      {
+        id: 'lib-1',
+        name: 'User Research Summary',
+        type: 'file',
+        filePath: '/library/projects/research.md',
+      },
+    ],
+    subfolders: [],
+  },
+  {
+    id: 'lib-folder-2',
+    name: 'Templates',
+    path: '/library/templates',
+    items: [
+      {
+        id: 'lib-3',
+        name: 'Code Review Template',
+        type: 'file',
       },
       {
         id: 'lib-6',
@@ -203,11 +527,36 @@ const mockRootItems: LibraryItem[] = [
 
 export default function SidebarPlayground() {
   const [shelfItems, setShelfItems] = useState<ShelfItem[]>(mockShelfItems);
+  const { createFolder, loadLibrary } = useFileStore();
   const [libraryFolders, setLibraryFolders] = useState<LibraryFolder[]>(mockLibraryFolders);
   const [libraryRootItems, setLibraryRootItems] = useState<LibraryItem[]>(mockRootItems);
   const [roles, setRoles] = useState<RoleItem[]>(mockRoles);
   const [currentCanvasId, setCurrentCanvasId] = useState<string>('canvas-weekly');
   const [lastAction, setLastAction] = useState<string>('');
+  
+  const handleLibraryFolderCreate = useCallback(async (folderId: string | null) => {
+    const folderName = prompt('Enter folder name:', 'New Folder');
+    
+    if (!folderName) {
+      return;
+    }
+
+    try {
+      const location = folderId ? `/library/${folderId}` : '/library';
+      
+      await createFolder({
+        name: folderName,
+        location: location
+      });
+      
+      // Reload library to show new folder
+      await loadLibrary();
+      setLastAction(`Created folder "${folderName}" in ${folderId ? folderId : 'Root'}`);
+    } catch (error) {
+      console.error('❌ Failed to create folder:', error);
+      setLastAction('Failed to create folder');
+    }
+  }, [createFolder, loadLibrary, libraryRootItems.length]);
 
   const handleShelfItemOpen = useCallback((item: ShelfItem) => {
     if (item.canvasId) {
@@ -221,12 +570,34 @@ export default function SidebarPlayground() {
     setLastAction(`Deleted shelf item: ${itemId}`);
   }, []);
 
-  const handleShelfItemRename = useCallback((itemId: string) => {
-    setLastAction(`Renaming shelf item: ${itemId}`);
+  const handleShelfItemRename = useCallback((itemId: string, newName: string) => {
+    setShelfItems((prev) =>
+      prev.map((item) => (item.id === itemId ? { ...item, name: newName } : item))
+    );
+    setLastAction(`Renamed shelf item: ${itemId} → ${newName}`);
   }, []);
 
   const handleShelfItemMoveAction = useCallback((itemId: string) => {
-    setLastAction(`Moving shelf item to library: ${itemId}`);
+    setShelfItems((prev) => {
+      const item = prev.find((i) => i.id === itemId);
+      if (item && item.type === 'canvas') {
+        setCurrentCanvasId(item.canvasId);
+      }
+      return prev;
+    });
+    setLastAction(`Moved shelf item to library: ${itemId}`);
+  }, []);
+
+  const handleShelfCreate = useCallback(() => {
+    const newItem: ShelfItem = {
+      id: `shelf-${Date.now()}`,
+      name: `New Canvas ${shelfItems.length + 1}`,
+      type: 'canvas',
+      createdAt: new Date(),
+      canvasId: `canvas-${Date.now()}`,
+    };
+    setShelfItems((prev) => [...prev, newItem]);
+    setLastAction('Created new canvas on shelf');
   }, []);
 
   const handleShelfUpload = useCallback(() => {
@@ -302,6 +673,61 @@ export default function SidebarPlayground() {
     }
   }, [libraryFolders, libraryRootItems]);
 
+  const handleLibraryItemRename = useCallback((itemId: string, newName: string) => {
+    setLibraryRootItems((prev) =>
+      prev.map((item) => (item.id === itemId ? { ...item, name: newName } : item))
+    );
+    setLibraryFolders((prev) =>
+      prev.map((folder) =>
+        folder.items.map((item) => (item.id === itemId ? { ...item, name: newName } : item))
+      )
+    );
+    setLastAction(`Renamed library item: ${itemId} → ${newName}`);
+  }, []);
+
+  const handleLibraryItemDelete = useCallback((itemId: string) => {
+    setLibraryRootItems((prev) => prev.filter((i) => i.id !== itemId));
+    setLibraryFolders((prev) => {
+      const tree = JSON.parse(JSON.stringify(prev));
+      const removeFromFolders = (folders: any[]) => {
+        for (const f of folders) {
+          f.items = f.items.filter((i: any) => i.id !== itemId);
+          if (f.subfolders) removeFromFolders(f.subfolders);
+        }
+      };
+      removeFromFolders(tree);
+      return tree;
+    });
+    setLastAction(`Deleted library item: ${itemId}`);
+  }, []);
+
+  const handleLibraryFolderRename = useCallback((folderId: string, newName: string) => {
+    setLibraryFolders((prev) =>
+      prev.map((folder) => (folder.id === folderId ? { ...folder, name: newName } : folder))
+    );
+    setLastAction(`Renamed library folder: ${folderId} → ${newName}`);
+  }, []);
+
+  const handleLibraryFolderDelete = useCallback((folderId: string) => {
+    setLibraryFolders((prev) => {
+      const tree = JSON.parse(JSON.stringify(prev));
+      const removeFromFolders = (folders: any[]) => {
+        const idx = folders.findIndex((f: any) => f.id === folderId);
+        if (idx !== -1) {
+          folders.splice(idx, 1);
+          return true;
+        }
+        for (const f of folders) {
+          if (f.subfolders && removeFromFolders(f.subfolders)) return true;
+        }
+        return false;
+      };
+      removeFromFolders(tree);
+      return tree;
+    });
+    setLastAction(`Deleted library folder: ${folderId}`);
+  }, []);
+
   const handleLibraryFolderMove = useCallback((folderId: string, destFolderId: string | null, destPath: string) => {
     setLibraryFolders((prev) => {
       const tree = JSON.parse(JSON.stringify(prev)) as LibraryFolder[];
@@ -368,49 +794,6 @@ export default function SidebarPlayground() {
     setLastAction(`Moved folder → ${destName}`);
   }, []);
 
-  const handleLibraryItemRename = useCallback((itemId: string) => {
-    setLastAction(`Renaming library item: ${itemId}`);
-  }, []);
-
-  const handleLibraryItemDelete = useCallback((itemId: string) => {
-    setLibraryRootItems((prev) => prev.filter((i) => i.id !== itemId));
-    setLibraryFolders((prev) => {
-      const tree = JSON.parse(JSON.stringify(prev));
-      const removeFromFolders = (folders: any[]) => {
-        for (const f of folders) {
-          f.items = f.items.filter((i: any) => i.id !== itemId);
-          if (f.subfolders) removeFromFolders(f.subfolders);
-        }
-      };
-      removeFromFolders(tree);
-      return tree;
-    });
-    setLastAction(`Deleted library item: ${itemId}`);
-  }, []);
-
-  const handleLibraryFolderRename = useCallback((folderId: string) => {
-    setLastAction(`Renaming library folder: ${folderId}`);
-  }, []);
-
-  const handleLibraryFolderDelete = useCallback((folderId: string) => {
-    setLibraryFolders((prev) => {
-      const tree = JSON.parse(JSON.stringify(prev));
-      const removeFromFolders = (folders: any[]) => {
-        const idx = folders.findIndex((f: any) => f.id === folderId);
-        if (idx !== -1) {
-          folders.splice(idx, 1);
-          return true;
-        }
-        for (const f of folders) {
-          if (f.subfolders && removeFromFolders(f.subfolders)) return true;
-        }
-        return false;
-      };
-      removeFromFolders(tree);
-      return tree;
-    });
-    setLastAction(`Deleted library folder: ${folderId}`);
-  }, []);
 
   const handleLibraryUpload = useCallback((folderId: string | null) => {
     setLastAction(`Upload triggered for Library in ${folderId ?? 'Root'}`);
@@ -483,36 +866,7 @@ export default function SidebarPlayground() {
     setLastAction(`Created canvas in ${folderId ?? 'Root'}`);
   }, [libraryRootItems.length]);
 
-  const handleLibraryFolderCreate = useCallback((folderId: string | null) => {
-    const newFolder: LibraryFolder = {
-      id: `lib-folder-${Date.now()}`,
-      name: `New Folder`,
-      path: `/library/new-${Date.now()}`,
-      items: [],
-      subfolders: [],
-    };
-    if (folderId === null) {
-      setLibraryFolders((prev) => [...prev, newFolder]);
-    } else {
-      setLibraryFolders((prev) => {
-        const tree = JSON.parse(JSON.stringify(prev));
-        const addToFolder = (folders: any[]) => {
-          for (const f of folders) {
-            if (f.id === folderId) {
-              f.subfolders.push(newFolder);
-              return true;
-            }
-            if (f.subfolders && addToFolder(f.subfolders)) return true;
-          }
-          return false;
-        };
-        addToFolder(tree);
-        return tree;
-      });
-    }
-    setLastAction(`Created folder in ${folderId ?? 'Root'}`);
-  }, [libraryFolders.length]);
-
+  
   return (
     <div className="canvas-workspace">
       <div className="mb-4">

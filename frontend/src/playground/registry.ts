@@ -5,7 +5,7 @@ export interface PlaygroundItem {
   name: string;
   description: string;
   icon: string;
-  tier: 1 | 2;
+  tier: 1 | 2 | 3;
 }
 
 export const playgrounds: PlaygroundItem[] = [

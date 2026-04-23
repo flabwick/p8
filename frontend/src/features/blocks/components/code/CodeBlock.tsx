@@ -1,9 +1,10 @@
 import { CodeBlock } from '@/contracts/blocks/code';
+import { BlockState } from '@/contracts/block';
 
 interface CodeBlockProps {
   block: CodeBlock;
   onUpdate: (payload: Partial<CodeBlock['payload']>) => void;
-  onStateToggle: (key: keyof CodeBlock['state']) => void;
+  onStateToggle: (state: BlockState) => void;
 }
 
 export function CodeBlockComponent({ block }: CodeBlockProps) {

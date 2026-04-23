@@ -22,9 +22,8 @@ export interface BlockHeaderProps {
   className?: string;
 
   /* Reorder */
-  onReorderClick?: () => void;
+  reorderTrigger?: React.ReactNode;
   isReorderMoving?: boolean;
-  onReorderCancel?: () => void;
 
   /* Title editing */
   onTitleChange?: (title: string) => void;
@@ -41,9 +40,8 @@ export default function BlockHeader({
   state = { locked: false, hidden: false, folded: false },
   onStateChange,
   className = '',
-  onReorderClick,
+  reorderTrigger,
   isReorderMoving = false,
-  onReorderCancel,
   onTitleChange,
   onClose,
   onSave,
@@ -131,10 +129,8 @@ export default function BlockHeader({
       <HeaderActions
         state={state}
         onStateChange={(next) => handleChange(next as BlockFrameState)}
-        showReorder={!!onReorderClick}
-        onReorderClick={onReorderClick}
+        reorderTrigger={reorderTrigger}
         isReorderMoving={isReorderMoving}
-        onReorderCancel={onReorderCancel}
         showFold={true}
         onClose={onClose}
         onSave={onSave}

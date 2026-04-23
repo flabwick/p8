@@ -14,6 +14,7 @@ interface MarkdownEditorProps {
   content: string;
   onChange: (value: string) => void;
   readOnly?: boolean;
+  onDoubleClick?: () => void;
 }
 
 function parseHeadings(content: string): { lineNum: number; id: string; level: number }[] {
@@ -638,17 +639,10 @@ function markdownEditorTheme() {
   });
 }
 
-// Suppress CodeMirror bidi recursion error
-if (typeof window !== 'undefined') {
-  const origError = window.console.error;
-  window.console.error = function (...args: unknown[]) {
-    if (typeof args[0] === 'string' && args[0].includes('too much recursion')) return;
-    origError.apply(window.console, args);
-  };
-}
+// Console error override removed - was causing React hook order issues
 
 // ── Component ──
-export function MarkdownEditor({ content, onChange, readOnly = false }: MarkdownEditorProps) {
+export function MarkdownEditor({ content, onChange, readOnly = false, onDoubleClick }: MarkdownEditorProps) {
   const [foldedIds, setFoldedIds] = useState<Set<string>>(new Set());
   const hiddenLines = useMemo(() => getHiddenLineNumbers(content, foldedIds), [content, foldedIds]);
 
@@ -689,8 +683,17 @@ export function MarkdownEditor({ content, onChange, readOnly = false }: Markdown
         }
         return false;
       },
+      dblclick: (event, view) => {
+        if (onDoubleClick && !readOnly) {
+          event.preventDefault();
+          event.stopPropagation();
+          onDoubleClick();
+          return true;
+        }
+        return false;
+      },
     });
-  }, [readOnly, toggleFold]);
+  }, [readOnly, toggleFold, onDoubleClick]);
 
   const extensions = useMemo(() => {
     return [

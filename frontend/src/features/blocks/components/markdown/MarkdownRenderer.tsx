@@ -146,10 +146,11 @@ function parseMarkdown(md: string): ParsedSegment[] {
         const interactiveAttrs = isCollapsible
           ? `data-heading-level="${level}" onclick="window.__markdownToggle('${headingId}')" style="cursor:pointer;user-select:none;"`
           : '';
+        const hHtml = `<h${level} class="markdown-heading" data-heading-id="${headingId}" ${interactiveAttrs}>${chevron}${inlineFormat(headingMatch[2])}</h${level}>`;
         segments.push({
           type: 'heading',
-          heading: { id: headingId, level },
-          html: `<h${level} class="markdown-heading" data-heading-id="${headingId}" ${interactiveAttrs}>${chevron}${inlineFormat(headingMatch[2])}</h${level}>`,
+          heading: { id: headingId, level, html: hHtml },
+          html: hHtml,
         });
         i++;
         continue;

@@ -1,9 +1,10 @@
 import { FunctionBlock } from '@/contracts/blocks/function';
+import { BlockState } from '@/contracts/block';
 
 interface FunctionBlockProps {
   block: FunctionBlock;
   onUpdate: (payload: Partial<FunctionBlock['payload']>) => void;
-  onStateToggle: (key: keyof FunctionBlock['state']) => void;
+  onStateToggle: (state: BlockState) => void;
 }
 
 export function FunctionBlockComponent({ block }: FunctionBlockProps) {

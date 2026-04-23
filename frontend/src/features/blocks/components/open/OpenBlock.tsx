@@ -6,11 +6,14 @@ import type { ShelfItem } from '@/ui/tier3/Shelf';
 import type { LibraryFolder, LibraryItem } from '@/ui/tier3/Library';
 import ContextMenu, { ContextMenuOption } from '@/ui/tier1/ContextMenu';
 
+import type { BlockState } from '@/contracts/block';
+
 export type OpenTab = 'shelf' | 'library';
 
 export interface OpenBlockProps {
   block: OpenBlock;
   onUpdate: (payload: Partial<OpenBlock['payload']>) => void;
+  onStateToggle?: (state: BlockState) => void;
 
   shelfItems: ShelfItem[];
   onShelfItemOpen?: (item: ShelfItem) => void;
@@ -35,6 +38,8 @@ export interface OpenBlockProps {
 
   className?: string;
 }
+
+export type LibraryFilterType = 'folder' | 'file' | 'function' | 'all';
 
 export default function OpenBlockComponent({
   block,
@@ -499,8 +504,6 @@ function LibraryView({
   );
   const [filter, setFilter] = useState<LibraryFilterType>('all');
   const [contextMenu, setContextMenu] = useState<{ x: number, y: number, options: ContextMenuOption[] } | null>(null);
-
-  type LibraryFilterType = 'folder' | 'file' | 'function' | 'all';
 
   const filterOptions: { value: LibraryFilterType; label: string }[] = [
     { value: 'all', label: 'All' },

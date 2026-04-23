@@ -17,6 +17,7 @@ interface TextBlockStreamProps {
   onComplete: (html: string) => void;
   /** Initial chars per frame (default: 2) */
   initialCharsPerFrame?: number;
+  onReorderClick?: () => void;
 }
 
 /** Characters revealed per frame — smooth, readable pace */
@@ -37,7 +38,7 @@ const MIN_FRAME_INTERVAL = 16;
  *  - User can manually fold/unfold headings during streaming.
  */
 export const TextBlockStream = forwardRef<TextBlockStreamHandle, TextBlockStreamProps>(
-  function TextBlockStream({ onComplete, initialCharsPerFrame = 2 }, ref) {
+  function TextBlockStream({ onComplete, initialCharsPerFrame = 2, onReorderClick }, ref) {
     const sourceRef = useRef('');
     const revealedRef = useRef('');
     const doneRef = useRef(false);

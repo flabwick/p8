@@ -1,11 +1,12 @@
 import { useRef, useCallback, useEffect, useState } from 'react';
 import { RichTextBlock } from '@/contracts/blocks/richText';
+import { BlockState } from '@/contracts/block';
 import IconButton from '@/ui/tier1/IconButton';
 
 interface RichTextBlockProps {
   block: RichTextBlock;
   onUpdate: (payload: Partial<RichTextBlock['payload']>) => void;
-  onStateToggle: (key: keyof RichTextBlock['state']) => void;
+  onStateToggle: (state: BlockState) => void;
 }
 
 const DEMO_CONTENT = `<h1>Welcome to Rich Text Editor</h1>
@@ -192,6 +193,11 @@ export function RichTextBlockComponent({ block, onUpdate }: RichTextBlockProps) 
     setActiveHeadingLevel(level);
   }, [handleContentChange]);
 
+  const handleDoubleClick = useCallback(() => {
+    // RichTextBlock is always in edit mode when contentEditable, so no action needed
+    // This handler is kept for consistency with other block types
+  }, []);
+
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
     if (e.ctrlKey || e.metaKey) {
       switch (e.key.toLowerCase()) {
@@ -240,6 +246,7 @@ export function RichTextBlockComponent({ block, onUpdate }: RichTextBlockProps) 
         onMouseDown={saveSelection}
         onMouseUp={detectActiveHeading}
         onKeyUp={detectActiveHeading}
+        onDoubleClick={handleDoubleClick}
         className="rich-text-editor flex-1 min-h-[300px] p-4 rounded-md border border-border focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary prose prose-sm max-w-none bg-canvas-200 text-ink mb-3"
         style={{ outline: 'none' }}
       />

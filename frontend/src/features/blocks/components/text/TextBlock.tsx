@@ -2,6 +2,7 @@
 
 import { useCallback, useState, useEffect, useRef } from 'react';
 import { TextBlock } from '@/contracts/blocks/text';
+import { BlockState } from '@/contracts/block';
 import { TextBlockPreview } from './TextBlockPreview';
 import { TextBlockEdit } from './TextBlockEdit';
 import { TextBlockStream } from './TextBlockStream';
@@ -14,10 +15,13 @@ import { useStreamingCoordinator, type LockableMode } from '@/features/streaming
 interface TextBlockProps {
   block: TextBlock;
   onUpdate: (payload: Partial<TextBlock['payload']>) => void;
+  onStateToggle?: (state: BlockState) => void;
   /** External trigger: when true, block enters streaming mode. Auto-resets to false on complete. */
   streaming?: boolean;
   /** Called when streaming completes with the final HTML content. */
   onStreamingComplete?: () => void;
+  /** Reorder functionality */
+  onReorderClick?: () => void;
 }
 
 type InternalMode = 'preview' | 'edit' | 'streaming';
@@ -36,6 +40,7 @@ export function TextBlockComponent({
   onUpdate,
   streaming = false,
   onStreamingComplete,
+  onReorderClick,
 }: TextBlockProps) {
   const blockId = block.id;
   const content = block.payload.content || '';
@@ -86,6 +91,12 @@ export function TextBlockComponent({
     setMode('edit');
   }, []);
 
+  const handleDoubleClick = useCallback(() => {
+    if (modeRef.current === 'preview') {
+      setMode('edit');
+    }
+  }, []);
+
   const requestPreview = useCallback(() => {
     setMode('preview');
   }, []);
@@ -96,6 +107,10 @@ export function TextBlockComponent({
     },
     [onUpdate],
   );
+
+  const handleBlockReorderClick = useCallback(() => {
+    onReorderClick?.();
+  }, [onReorderClick]);
 
   const handleStreamComplete = useCallback(
     (html: string) => {
@@ -113,7 +128,7 @@ export function TextBlockComponent({
     <div className="text-block-root">
       {mode === 'preview' && (
         <div className="relative group">
-          <TextBlockPreview content={content} />
+          <TextBlockPreview content={content} onReorderClick={onReorderClick} onDoubleClick={handleDoubleClick} />
           {/* Hover: only Edit button */}
           <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity z-10">
             <button
@@ -143,7 +158,7 @@ export function TextBlockComponent({
               Done
             </button>
           </div>
-          <TextBlockEdit content={content} onChange={handleContentChange} />
+          <TextBlockEdit content={content} onChange={handleContentChange} onReorderClick={onReorderClick} />
         </div>
       )}
 
@@ -157,6 +172,7 @@ export function TextBlockComponent({
           </div>
           <TextBlockStream
             onComplete={handleStreamComplete}
+            onReorderClick={onReorderClick}
           />
         </div>
       )}

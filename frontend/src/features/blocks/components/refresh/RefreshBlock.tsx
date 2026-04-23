@@ -1,9 +1,10 @@
 import { RefreshBlock } from '@/contracts/blocks/refresh';
+import { BlockState } from '@/contracts/block';
 
 interface RefreshBlockProps {
   block: RefreshBlock;
   onUpdate: (payload: Partial<RefreshBlock['payload']>) => void;
-  onStateToggle: (key: keyof RefreshBlock['state']) => void;
+  onStateToggle: (state: BlockState) => void;
 }
 
 export function RefreshBlockComponent({ block }: RefreshBlockProps) {

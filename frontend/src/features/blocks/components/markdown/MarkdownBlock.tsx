@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { MarkdownBlock } from '@/contracts/blocks/markdown';
+import { BlockState } from '@/contracts/block';
 import { MarkdownEditor } from './MarkdownEditor';
 
 interface MarkdownBlockProps {
   block: MarkdownBlock;
   onUpdate: (payload: Partial<MarkdownBlock['payload']>) => void;
-  onStateToggle: (key: keyof MarkdownBlock['state']) => void;
+  onStateToggle: (state: BlockState) => void;
 }
 
 const DEMO_CONTENT = `# Welcome to Markdown
@@ -212,6 +213,12 @@ export function MarkdownBlockComponent({ block, onUpdate }: MarkdownBlockProps) 
     setIsEditing((prev) => !prev);
   };
 
+  const handleDoubleClick = () => {
+    if (!isEditing) {
+      setIsEditing(true);
+    }
+  };
+
   return (
     <div className="markdown-block-container">
       {/* Edit toggle button */}
@@ -256,6 +263,7 @@ export function MarkdownBlockComponent({ block, onUpdate }: MarkdownBlockProps) 
         content={content}
         onChange={handleContentChange}
         readOnly={!isEditing}
+        onDoubleClick={handleDoubleClick}
       />
     </div>
   );

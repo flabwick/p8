@@ -21,13 +21,14 @@ interface TextBlockEditProps {
   content: string;
   onChange: (html: string) => void;
   className?: string;
+  onReorderClick?: () => void;
 }
 
 /**
  * Full TipTap editor — the edit mode view.
  * Extracted from the original TextBlock.tsx.
  */
-export function TextBlockEdit({ content, onChange, className }: TextBlockEditProps) {
+export function TextBlockEdit({ content, onChange, className, onReorderClick }: TextBlockEditProps) {
   const [showAddBlockCarousel, setShowAddBlockCarousel] = useState(false);
 
   const editor = useEditor({
@@ -112,8 +113,12 @@ export function TextBlockEdit({ content, onChange, className }: TextBlockEditPro
           outline: none;
         }
         .text-editor .ProseMirror p {
-          margin: 0.5em 0;
+          margin: 0;
           line-height: 1.7;
+          min-height: 1.7em;
+        }
+        .text-editor .ProseMirror p:not(:last-child) {
+          margin-bottom: 0.5em;
         }
         .text-editor .ProseMirror ul, .text-editor .ProseMirror ol {
           margin: 0.5em 0;

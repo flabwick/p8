@@ -5,44 +5,19 @@ import React, {
   useRef,
   useCallback,
   useState,
-  createContext,
-  useContext,
 } from 'react';
 import Button from './Button';
 import Icon from './Icon';
+import { useUIStore } from '@/stores/uiStore';
 
 export type ToastType = 'success' | 'warn' | 'error' | 'info';
-
-export interface ToastData {
-  id: string;
-  message: string;
-  type: ToastType;
-  duration: number;
-}
-
-export interface ToastContextValue {
-  toasts: ToastData[];
-  toast: (
-    message: string,
-    options?: { type?: ToastType; duration?: number }
-  ) => string;
-  dismiss: (id: string) => void;
-  dismissAll: () => void;
-}
-
-const ToastContext = createContext<ToastContextValue | null>(null);
-
-export function useToast() {
-  const ctx = useContext(ToastContext);
-  if (!ctx)
-    throw new Error('useToast must be used within a ToastManager');
-  return ctx;
-}
 
 /* ── Individual Toast instance ─────────────────────────────────────── */
 
 interface ToastItemProps {
-  data: ToastData;
+  id: string;
+  message: string;
+  type: ToastType;
   onDismiss: (id: string) => void;
 }
 
@@ -75,11 +50,10 @@ const typeConfig: Record<
 const REST_SHADOW = 3;
 const ACTIVE_SHADOW = 0;
 
-function ToastItem({ data, onDismiss }: ToastItemProps) {
+function ToastItem({ id, message, type, onDismiss }: ToastItemProps) {
   const [isVisible, setIsVisible] = useState(false);
   const [isLeaving, setIsLeaving] = useState(false);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const cfg = typeConfig[data.type];
+  const cfg = typeConfig[type];
 
   // Entrance animation
   useEffect(() => {
@@ -87,23 +61,10 @@ function ToastItem({ data, onDismiss }: ToastItemProps) {
     return () => cancelAnimationFrame(raf);
   }, []);
 
-  // Auto-dismiss timer
-  const resetTimer = useCallback(() => {
-    if (timerRef.current) clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(() => doDismiss(), data.duration);
-  }, [data.duration]);
-
   const doDismiss = useCallback(() => {
     setIsLeaving(true);
-    setTimeout(() => onDismiss(data.id), 200);
-  }, [data.id, onDismiss]);
-
-  useEffect(() => {
-    resetTimer();
-    return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-    };
-  }, [resetTimer]);
+    setTimeout(() => onDismiss(id), 200);
+  }, [id, onDismiss]);
 
   const restShadow = `${REST_SHADOW}px ${REST_SHADOW}px 0 0 var(--color-ink)`;
   const activeShadow = `${ACTIVE_SHADOW}px ${ACTIVE_SHADOW}px 0 0 var(--color-ink)`;
@@ -132,10 +93,6 @@ function ToastItem({ data, onDismiss }: ToastItemProps) {
           '--btn-travel': `${pressTravel}px`,
         } as React.CSSProperties
       }
-      onMouseEnter={() => {
-        if (timerRef.current) clearTimeout(timerRef.current);
-      }}
-      onMouseLeave={resetTimer}
     >
       {/* Type indicator: small colored dot + icon */}
       <span
@@ -148,7 +105,7 @@ function ToastItem({ data, onDismiss }: ToastItemProps) {
         />
       </span>
 
-      <p className="flex-1 text-sm text-ink leading-snug">{data.message}</p>
+      <p className="flex-1 text-sm text-ink leading-snug">{message}</p>
 
       <Button
         size="icon-sm"
@@ -162,51 +119,43 @@ function ToastItem({ data, onDismiss }: ToastItemProps) {
   );
 }
 
-/* ── Toast Manager (provider + fixed container) ────────────────────── */
+/* ── Connected Toast Manager (uses uiStore) ────────────────────── */
 
-let nextId = 0;
+export function useToast() {
+  const addToast = useUIStore((state) => state.addToast);
+  const toasts = useUIStore((state) => state.toasts);
+  const removeToast = useUIStore((state) => state.removeToast);
 
-export function ToastManager({ children }: { children?: React.ReactNode }) {
-  const [toasts, setToasts] = useState<ToastData[]>([]);
-
-  const toast = useCallback(
-    (
-      message: string,
-      options?: { type?: ToastType; duration?: number }
-    ) => {
-      const id = `toast-${nextId++}`;
-      const newToast: ToastData = {
-        id,
-        message,
-        type: options?.type ?? 'info',
-        duration: options?.duration ?? 4000,
-      };
-      setToasts((prev) => [...prev, newToast]);
-      return id;
-    },
-    []
-  );
-
-  const dismiss = useCallback((id: string) => {
-    setToasts((prev) => prev.filter((t) => t.id !== id));
-  }, []);
+  const toast = useCallback((text: string, options?: { type?: ToastType; duration?: number }) => {
+    addToast(text, options?.type as any);
+  }, [addToast]);
 
   const dismissAll = useCallback(() => {
-    setToasts([]);
-  }, []);
+    toasts.forEach(t => removeToast(t.id));
+  }, [toasts, removeToast]);
 
-  const ctx: ToastContextValue = { toasts, toast, dismiss, dismissAll };
+  return { toast, dismissAll };
+}
+
+export function ToastManager({ children }: { children?: React.ReactNode }) {
+  const toasts = useUIStore((state) => state.toasts);
+  const removeToast = useUIStore((state) => state.removeToast);
 
   return (
-    <ToastContext.Provider value={ctx}>
+    <>
       {children}
       <div className="fixed bottom-6 right-6 z-[300] flex flex-col items-end gap-2 pointer-events-none">
         {[...toasts].reverse().map((t) => (
           <div key={t.id} className="pointer-events-auto">
-            <ToastItem data={t} onDismiss={dismiss} />
+            <ToastItem 
+              id={t.id} 
+              message={t.text} 
+              type={t.type as ToastType} 
+              onDismiss={removeToast} 
+            />
           </div>
         ))}
       </div>
-    </ToastContext.Provider>
+    </>
   );
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useCallback, useEffect } from 'react';
+import { useUIStore } from '@/stores/uiStore';
 
 /* ── Icon SVG ────────────────────────────────────────────────── */
 
@@ -92,7 +93,6 @@ export default function AppContainer({
   initialSidebarWidth = 280,
   minSidebarWidth = 200,
   maxSidebarWidth = 480,
-  defaultCollapsed = false,
   mainMargin = 16,
   className = '',
   headerClassName = '',
@@ -101,7 +101,10 @@ export default function AppContainer({
   onNewCanvas,
 }: AppContainerProps) {
   const isWide = useMediaQuery(`(min-width: ${OVERLAY_BREAKPOINT}px)`);
-  const [collapsed, setCollapsed] = useState(isWide ? defaultCollapsed : true);
+  
+  const collapsed = useUIStore((state) => state.sidebarCollapsed);
+  const setCollapsed = useUIStore((state) => state.setSidebarCollapsed);
+  
   const [sidebarWidth, setSidebarWidth] = useState(initialSidebarWidth);
   const [isResizing, setIsResizing] = useState(false);
   const [containerWidth, setContainerWidth] = useState(0);
@@ -134,11 +137,11 @@ export default function AppContainer({
 
   const handleCollapse = useCallback(() => {
     setCollapsed(true);
-  }, []);
+  }, [setCollapsed]);
 
   const handleExpand = useCallback(() => {
     setCollapsed(false);
-  }, []);
+  }, [setCollapsed]);
 
   const handleResizeStart = useCallback(
     (e: React.MouseEvent) => {
@@ -176,7 +179,7 @@ export default function AppContainer({
     if (!isWide) {
       setCollapsed(true);
     }
-  }, [isWide]);
+  }, [isWide, setCollapsed]);
 
   const sidebarEl = sidebar && React.isValidElement(sidebar)
     ? React.cloneElement(sidebar as React.ReactElement<{ onCollapse?: () => void }>, {
@@ -315,14 +318,21 @@ export default function AppContainer({
         {/* ── Main Panel ── */}
         <main
           className={[
-            'flex-1 flex flex-col min-w-0 bg-surface',
+            'flex-1 min-w-0 bg-surface',
+            'overflow-hidden', // Prevent main from scrolling, let inner div handle it
             mainClassName,
           ].filter(Boolean).join(' ')}
         >
           {/* Responsive margin wrapper */}
           <div
-            className="flex-1 overflow-auto"
-            style={{ padding: `${dynamicMargin}px` }}
+            className={[
+              'h-full overflow-auto',
+              'scrollbar-thin', // Use thin scrollbar styling
+            ].join(' ')}
+            style={{ 
+              padding: `${dynamicMargin}px`,
+              scrollBehavior: 'smooth', // Smooth scrolling behavior
+            }}
           >
             {children}
           </div>

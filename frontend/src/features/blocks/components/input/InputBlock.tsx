@@ -1,9 +1,10 @@
 import { InputBlock } from '@/contracts/blocks/input';
+import { BlockState } from '@/contracts/block';
 
 interface InputBlockProps {
   block: InputBlock;
   onUpdate: (payload: Partial<InputBlock['payload']>) => void;
-  onStateToggle: (key: keyof InputBlock['state']) => void;
+  onStateToggle: (state: BlockState) => void;
 }
 
 export function InputBlockComponent({ block }: InputBlockProps) {

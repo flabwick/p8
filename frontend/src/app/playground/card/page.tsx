@@ -11,7 +11,7 @@ import type { BlockFrameState } from '@/ui/tier2/BlockFrame';
 import type { VersionState } from '@/ui/tier1/versionNavigator';
 import { versionAdd, versionBack, versionForward, toVersionPayload, defaultVersionState } from '@/ui/tier1/versionNavigator';
 
-const emptyBlockState: BlockFrameState = {};
+const emptyBlockState: BlockFrameState = { locked: false, hidden: false, folded: false };
 
 const ArrowLeftIcon = (
   <svg className="h-full w-full" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
@@ -21,8 +21,8 @@ const ArrowLeftIcon = (
 
 export default function CardPlayground() {
   const router = useRouter();
-  const [cardState, setCardState] = useState<CardState>({});
-  const [multiState, setMultiState] = useState<CardState>({});
+  const [cardState, setCardState] = useState<CardState>({ locked: false, hidden: false, folded: false });
+  const [multiState, setMultiState] = useState<CardState>({ locked: false, hidden: false, folded: false });
   const [blockStates, setBlockStates] = useState<Record<string, BlockFrameState>>({});
   const [cardRoles, setCardRoles] = useState<Record<string, string>>({});
   const [cardModels, setCardModels] = useState<Record<string, string>>({});

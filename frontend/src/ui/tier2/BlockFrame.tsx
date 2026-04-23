@@ -23,9 +23,9 @@ export interface BlockFrameProps {
   onStateChange?: (state: BlockFrameState) => void;
 
   /* Reorder */
-  onReorderClick?: () => void;
+  reorderTrigger?: React.ReactNode;
   isReorderMoving?: boolean;
-  onReorderCancel?: () => void;
+  isMoving?: boolean;
 
   /* Title editing */
   onTitleChange?: (title: string) => void;
@@ -33,6 +33,10 @@ export interface BlockFrameProps {
   /* Actions */
   onClose?: () => void;
   onSave?: () => void;
+  /** Whether this block is saved to shelf */
+  isSaved?: boolean;
+  /** Callback when save state changes */
+  onSavedChange?: (saved: boolean) => void;
 
   /* ── Legacy: pass a custom header node (e.g. BlockHeader) ── */
   headerSlot?: React.ReactNode;
@@ -46,27 +50,38 @@ export default function BlockFrame({
   className = '',
   state = defaultElementState,
   onStateChange,
-  onReorderClick,
+  reorderTrigger,
   isReorderMoving = false,
-  onReorderCancel,
+  isMoving = false,
   onTitleChange,
   onClose,
   onSave,
+  isSaved = false,
+  onSavedChange,
   headerSlot,
 }: BlockFrameProps) {
-  const { folded = false, locked = false, hidden = false, height } = state;
+  const { locked = false, hidden = false } = state;
   const [isEditing, setIsEditing] = useState(false);
   const [editTitle, setEditTitle] = useState(title || '');
+  const [localHeight, setLocalHeight] = useState<number | undefined>(undefined);
+  const [localFolded, setLocalFolded] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
 
   const isLocked = !!locked;
   const isHidden = !!hidden;
-  const isFolded = !!folded;
+  const isFolded = localFolded;
 
   // No-op handler for when onStateChange is not provided
   const noopStateChange = () => {};
   const handleStateChange = onStateChange || noopStateChange;
+
+  // Initialize local folded state from props
+  useEffect(() => {
+    if (state?.folded !== undefined && state.folded !== localFolded) {
+      setLocalFolded(state.folded);
+    }
+  }, [state?.folded, localFolded]);
 
   useEffect(() => {
     if (isEditing && inputRef.current) {
@@ -107,44 +122,48 @@ export default function BlockFrame({
 
   const handleResize = useCallback(
     (deltaY: number) => {
-      if (!onStateChange || !contentRef.current) return;
-      const currentHeight = height ?? contentRef.current.offsetHeight;
-      const scrollHeight = contentRef.current.scrollHeight;
+      if (!contentRef.current) return;
+      const currentHeight = localHeight ?? contentRef.current.offsetHeight;
 
       let nextHeight = currentHeight + deltaY;
 
-      // Minimum height to keep block usable
-      nextHeight = Math.max(60, nextHeight);
+      // Minimum height of about two lines of text (~80px)
+      nextHeight = Math.max(80, nextHeight);
 
-      // Max height: don't exceed scrollHeight to avoid blank space
-      // If we are already at or above scrollHeight, don't allow increasing further
-      if (deltaY > 0 && currentHeight >= scrollHeight) {
-        return;
-      }
+      // No maximum height limit - allow unlimited expansion
+      // Users should always be able to expand blocks
 
-      // Cap at scrollHeight when stretching
-      nextHeight = Math.min(nextHeight, scrollHeight);
-
-      if (nextHeight !== height) {
-        onStateChange({ ...state, height: nextHeight });
+      if (nextHeight !== localHeight) {
+        setLocalHeight(nextHeight);
       }
     },
-    [state, height, onStateChange]
+    [localHeight]
   );
 
   const handleResizeEnd = useCallback(() => {
-    if (!onStateChange || !contentRef.current) return;
-    const currentHeight = height;
+    if (!contentRef.current) return;
+    const currentHeight = localHeight;
     const scrollHeight = contentRef.current.scrollHeight;
 
-    // If we've resized back to (or beyond) the natural height, reset to auto (undefined)
-    if (currentHeight && currentHeight >= scrollHeight) {
-      onStateChange({ ...state, height: undefined });
+    // If we've resized back to approximately the natural content height, reset to auto (undefined)
+    // Allow some tolerance (within 10px) to account for padding/borders
+    if (currentHeight && currentHeight >= scrollHeight - 10 && currentHeight <= scrollHeight + 10) {
+      setLocalHeight(undefined);
     }
-  }, [state, height, onStateChange]);
+  }, [localHeight]);
+
+  const handleFoldToggle = useCallback(() => {
+    const newFolded = !localFolded;
+    setLocalFolded(newFolded);
+    
+    // Persist folding state to parent if onStateChange is provided
+    if (onStateChange) {
+      handleStateChange({ ...state, folded: newFolded });
+    }
+  }, [localFolded, state, onStateChange, handleStateChange]);
 
   // ── Built-in header (new API) ──
-  const hasBuiltInHeader = !headerSlot && (type || title || onStateChange || onReorderClick);
+  const hasBuiltInHeader = !headerSlot && (type || title || onStateChange || reorderTrigger);
 
   return (
     <div
@@ -153,12 +172,12 @@ export default function BlockFrame({
         'flex flex-col',
         'w-full',
         'min-w-0',
-        isReorderMoving ? 'bg-pastel-peach shadow-md shadow-ink/15' : 'bg-surface-raised',
+        isReorderMoving ? 'bg-red-50 shadow-md shadow-red-900/10' : 'bg-surface-raised',
         'border-2 border-solid',
         isFolded ? 'border-b-0' : '',
-        isReorderMoving ? 'border-ink' : (isLocked
+        isReorderMoving ? 'border-red-400' : (isMoving ? 'border-ink' : (isLocked
           ? 'border-ink outline-2 outline-ink outline-offset-2'
-          : 'border-ink-light'),
+          : 'border-ink-light')),
         className,
       ]
         .filter(Boolean)
@@ -207,15 +226,18 @@ export default function BlockFrame({
 
           {/* Actions: lock, eye, reorder, fold — or moving badge + cancel */}
           <HeaderActions
-            state={{ locked: isLocked, hidden: isHidden, folded: isFolded, height }}
-            onStateChange={(next) => handleStateChange(next as BlockFrameState)}
-            showReorder={!!onReorderClick}
-            onReorderClick={onReorderClick}
+            state={{ locked: isLocked, hidden: isHidden, folded: isFolded }}
+            onStateChange={(next) => {
+              // HeaderActions returns complete state object, we just need to preserve our local fold state
+              handleStateChange(next as BlockFrameState);
+            }}
+            onFoldToggle={handleFoldToggle}
+            reorderTrigger={reorderTrigger}
             isReorderMoving={isReorderMoving}
-            onReorderCancel={onReorderCancel}
             showFold={true}
             onClose={onClose}
             onSave={onSave}
+            isSaved={isSaved}
           />
         </div>
       )}
@@ -227,16 +249,16 @@ export default function BlockFrame({
         </div>
       )}
 
-      {/* ── Content (hidden when folded) ── */}
+      {/* Content (hidden when folded) */}
       {!isFolded && (
         <>
           <div
             ref={contentRef}
             className={[
               'p-4 sm:p-6 w-full min-w-0',
-              height ? 'overflow-y-auto' : '',
+              localHeight ? 'overflow-y-auto' : '',
             ].filter(Boolean).join(' ')}
-            style={height ? { height: `${height}px` } : undefined}
+            style={localHeight ? { height: `${localHeight}px` } : undefined}
           >
             {children}
           </div>

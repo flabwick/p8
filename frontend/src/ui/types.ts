@@ -24,43 +24,14 @@ export const defaultElementState: ElementState = {
 export interface HeaderActionsProps {
   state: ElementState;
   onStateChange: (state: ElementState) => void;
-  showReorder?: boolean;
-  onReorderClick?: () => void;
+  onFoldToggle?: () => void;
+  reorderTrigger?: React.ReactNode;
   isReorderMoving?: boolean;
-  onReorderCancel?: () => void;
   showFold?: boolean;
   onClose?: () => void;
   onSave?: () => void;
-}
-
-/* ── Reorder System ──────────────────────────────────────────── */
-
-export type ReorderScope = 'canvas' | 'card' | null;
-
-export interface ReorderItem {
-  id: string;
-  containerId?: string; // parent card id when reordering blocks across cards
-}
-
-export interface ReorderState {
-  mode: ReorderScope;
-  source: ReorderItem | null;
-}
-
-export interface ReorderContextValue {
-  state: ReorderState;
-  startReorder: (item: ReorderItem, scope: ReorderScope) => void;
-  cancelReorder: () => void;
-  isMoving: (id: string) => boolean;
-}
-
-/* ── Drop Zone ───────────────────────────────────────────────── */
-
-export interface DropZone {
-  id: string;          // unique drop zone id
-  containerId: string; // parent container id
-  index: number;       // insertion index
-  scope: ReorderScope;
+  /** Whether this block is saved to shelf */
+  isSaved?: boolean;
 }
 
 /* ── Cascade helpers ─────────────────────────────────────────── */

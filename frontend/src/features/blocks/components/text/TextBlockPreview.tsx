@@ -7,6 +7,8 @@ interface TextBlockPreviewProps {
   content: string;
   /** Additional CSS classes */
   className?: string;
+  onReorderClick?: () => void;
+  onDoubleClick?: () => void;
 }
 
 /**
@@ -60,7 +62,7 @@ function transformCollapsibleHeadings(html: string): string {
  * editor surface so it looks identical without editing.
  * Supports collapsible headings with fold/unfold functionality.
  */
-export function TextBlockPreview({ content, className }: TextBlockPreviewProps) {
+export function TextBlockPreview({ content, className, onReorderClick, onDoubleClick }: TextBlockPreviewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
 
   // Transform the HTML to include collapsible heading structure
@@ -130,8 +132,12 @@ export function TextBlockPreview({ content, className }: TextBlockPreviewProps) 
           font-family: var(--font-sans);
         }
         .preview-surface p {
-          margin: 0.5em 0;
+          margin: 0;
           line-height: 1.7;
+          min-height: 1.7em;
+        }
+        .preview-surface p:not(:last-child) {
+          margin-bottom: 0.5em;
         }
         .preview-surface strong { font-weight: 700; }
         .preview-surface em { font-style: italic; }
@@ -314,6 +320,7 @@ export function TextBlockPreview({ content, className }: TextBlockPreviewProps) 
         <div
           ref={containerRef}
           className="preview-surface"
+          onDoubleClick={onDoubleClick}
           dangerouslySetInnerHTML={{ __html: transformedHtml }}
         />
       </div>

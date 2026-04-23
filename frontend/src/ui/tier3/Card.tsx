@@ -43,6 +43,12 @@ const ForwardIcon = (
   </svg>
 );
 
+const CloseIcon = (
+  <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+  </svg>
+);
+
 export interface CardState extends ElementState {}
 
 export interface CardFooterProps {
@@ -92,11 +98,14 @@ export interface CardProps {
   modelOptions?: DropdownOption[];
   className?: string;
   children?: React.ReactNode;
+  
+  /* Header */
+  subtitle?: React.ReactNode;
+  onDelete?: () => void;
 
   /* Reorder */
-  onReorderClick?: () => void;
+  reorderTrigger?: React.ReactNode;
   isReorderMoving?: boolean;
-  onReorderCancel?: () => void;
 }
 
 const defaultRoleOptions: DropdownOption[] = [
@@ -119,9 +128,10 @@ export default function Card({
   modelOptions = defaultModelOptions,
   className = '',
   children,
-  onReorderClick,
+  subtitle,
+  onDelete,
+  reorderTrigger,
   isReorderMoving = false,
-  onReorderCancel,
 }: CardProps) {
   const { folded = false, hidden = false, height } = state;
   const contentRef = useRef<HTMLDivElement>(null);
@@ -170,43 +180,32 @@ export default function Card({
           'w-full',
           'min-w-0',
           isReorderMoving
-            ? 'bg-pastel-peach border-2 border-solid border-ink shadow-lg shadow-ink/20'
+            ? 'bg-red-50 border-2 border-solid border-red-400 shadow-lg shadow-red-900/10'
             : 'bg-surface border-2 border-solid border-ink-light',
-          isFolded ? 'border-b-0' : '',
+          '',
           className,
         ]
           .filter(Boolean)
           .join(' ')}
       >
         {/* ── Header (always present) ── */}
-        <div className="flex items-center justify-end gap-0.5 px-3 sm:px-4 py-0 min-h-[24px]">
-          {isReorderMoving ? (
-            /* ── Moving mode: cancel ── */
-            <IconButton
-              icon={
-                <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              }
-              onClick={onReorderCancel}
-              aria-label="Cancel reorder"
-            />
-          ) : (
-            <>
-              {/* Reorder */}
-              {onReorderClick && (
-                <IconButton
-                  icon={
-                    <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M3 7h6m-6 5h6m-6 5h6M15 7l3-3 3 3M15 17l3 3 3-3" />
-                    </svg>
-                  }
-                  onClick={onReorderClick}
-                  aria-label="Reorder"
-                />
-              )}
+        <div className="flex items-center justify-between gap-0.5 px-3 sm:px-4 py-0 min-h-[24px]">
+          {/* Subtitle only - no title */}
+          <div className="flex-1 min-w-0">
+            {subtitle && (
+              <div className="text-xs text-ink-light truncate">
+                {subtitle}
+              </div>
+            )}
+          </div>
+          
+          {/* Controls */}
+          <div className="flex items-center gap-0.5">
+            {/* Reorder */}
+            {reorderTrigger}
 
-              {/* Fold */}
+            {/* Fold */}
+            {!isReorderMoving && (
               <IconButton
                 icon={
                   <svg
@@ -226,11 +225,20 @@ export default function Card({
                 isActive={folded}
                 aria-label={folded ? 'Expand' : 'Fold'}
               />
-            </>
-          )}
+            )}
+
+            {/* Close */}
+            {!isReorderMoving && onDelete && (
+              <IconButton
+                icon={CloseIcon}
+                onClick={onDelete}
+                aria-label="Delete card"
+              />
+            )}
+          </div>
         </div>
 
-        {/* ── Content + Footer (hidden when folded or reorder moving) ── */}
+        {/* Content + Footer (hidden when folded or reorder moving) */}
         {!isFolded && !isReorderMoving && (
           <>
             <div

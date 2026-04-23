@@ -2,6 +2,7 @@ export interface BlockState {
   locked: boolean;
   hidden: boolean;
   folded: boolean;
+  height?: number;
 }
 
 export interface BaseBlock<T extends string = string, P = any> {

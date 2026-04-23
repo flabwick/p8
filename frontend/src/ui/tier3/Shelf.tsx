@@ -3,7 +3,7 @@
 import React, { useState, useCallback } from 'react';
 import ContextMenu, { ContextMenuOption } from '@/ui/tier1/ContextMenu';
 
-export type ShelfItemType = 'canvas' | 'file' | 'function';
+export type ShelfItemType = 'canvas' | 'file' | 'function' | 'text';
 
 export interface ShelfItem {
   id: string;
@@ -26,6 +26,7 @@ export interface ShelfProps {
 }
 
 function relativeTime(date: Date): string {
+  if (!date || isNaN(date.getTime())) return '...';
   const now = new Date();
   const diffMs = now.getTime() - date.getTime();
   const diffMins = Math.floor(diffMs / 60000);
@@ -59,6 +60,12 @@ function itemTypeIcon(type: ShelfItemType): React.ReactNode {
           <path strokeLinecap="round" strokeLinejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
         </svg>
       );
+    case 'text':
+      return (
+        <svg className="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        </svg>
+      );
   }
 }
 
@@ -66,6 +73,7 @@ const typeColors: Record<ShelfItemType, { border: string; icon: string; badge: s
   canvas:   { border: 'border-l-accent-blue/40',    icon: 'text-accent-blue/70',    badge: 'bg-accent-blue/15 text-accent-blue/80' },
   file:     { border: 'border-l-pastel-green/50',    icon: 'text-pastel-green/80',    badge: 'bg-pastel-green/15 text-pastel-green/90' },
   function: { border: 'border-l-pastel-lavender/50', icon: 'text-pastel-lavender/80', badge: 'bg-pastel-lavender/15 text-pastel-lavender/90' },
+  text:     { border: 'border-l-amber-400/50',        icon: 'text-amber-600/80',        badge: 'bg-amber-100/80 text-amber-700/90' },
 };
 
 const filterOptions: { value: ShelfItemType | 'all'; label: string }[] = [
@@ -73,6 +81,7 @@ const filterOptions: { value: ShelfItemType | 'all'; label: string }[] = [
   { value: 'canvas', label: 'Canvas' },
   { value: 'file', label: 'File' },
   { value: 'function', label: 'Fn' },
+  { value: 'text', label: 'Text' },
 ];
 
 export default function Shelf({
@@ -86,7 +95,7 @@ export default function Shelf({
   currentCanvasId,
 }: ShelfProps) {
   const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState<ShelfItemType | 'all'>('all');
+  const [filter, setFilter] = useState<ShelfItemType | 'all'>('canvas'); // Default to canvas
   const [contextMenu, setContextMenu] = useState<{ x: number, y: number, options: ContextMenuOption[] } | null>(null);
 
   const handleContextMenu = useCallback((e: React.MouseEvent, type: 'item' | 'root', item?: ShelfItem) => {

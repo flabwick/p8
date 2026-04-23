@@ -48,7 +48,6 @@ export {
 // Renderer — batched TipTap insertions + speculative decorations
 export {
   TipTapRenderer,
-  MarkTracker,
   batchInsertText,
   type TipTapRendererOptions,
 } from './renderer/TipTapRenderer';

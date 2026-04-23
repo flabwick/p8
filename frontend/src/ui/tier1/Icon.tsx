@@ -72,6 +72,31 @@ const svgMap: Record<string, React.ReactNode> = {
   minus: (
     <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 12h-15" />
   ),
+  gripVertical: (
+    <g>
+      {/* Three horizontal lines */}
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M3 6h18M3 12h18M3 18h18"
+        strokeWidth={1.5}
+      />
+      {/* Up arrow above first line */}
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M12 3l1.5 1.5M12 3l-1.5 1.5M12 3v3"
+        strokeWidth={1.5}
+      />
+      {/* Down arrow below last line */}
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M12 21l1.5-1.5M12 21l-1.5-1.5M12 21v-3"
+        strokeWidth={1.5}
+      />
+    </g>
+  ),
   search: (
     <path
       strokeLinecap="round"
@@ -141,8 +166,8 @@ export default function Icon({ name, size = 'md', className = '', children }: Ic
           className="flex h-full w-full items-center justify-center [&>svg]:h-full [&>svg]:w-full"
         />
       ) : React.isValidElement(svgContent) && svgContent.type === 'svg' ? (
-        React.cloneElement(svgContent as React.ReactElement, {
-          className: `h-full w-full ${svgContent.props.className || ''}`,
+        React.cloneElement(svgContent as React.ReactElement<any>, {
+          className: `h-full w-full ${(svgContent.props as any).className || ''}`,
         })
       ) : (
         <svg

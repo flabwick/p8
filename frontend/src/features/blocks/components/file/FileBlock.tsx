@@ -1,9 +1,10 @@
 import { FileBlock } from '@/contracts/blocks/file';
+import { BlockState } from '@/contracts/block';
 
 interface FileBlockProps {
   block: FileBlock;
   onUpdate: (payload: Partial<FileBlock['payload']>) => void;
-  onStateToggle: (key: keyof FileBlock['state']) => void;
+  onStateToggle: (state: BlockState) => void;
 }
 
 export function FileBlockComponent({ block }: FileBlockProps) {

@@ -8,9 +8,10 @@ const typeColors: Record<LibraryItemType, { border: string; icon: string; badge:
   file:     { border: 'border-l-pastel-green/50',    icon: 'text-pastel-green/80',    badge: 'bg-pastel-green/15 text-pastel-green/90' },
   function: { border: 'border-l-pastel-lavender/50', icon: 'text-pastel-lavender/80', badge: 'bg-pastel-lavender/15 text-pastel-lavender/90' },
   folder:   { border: 'border-l-pastel-peach/40',    icon: 'text-pastel-peach/80',    badge: 'bg-pastel-peach/15 text-pastel-peach/90' },
+  text:     { border: 'border-l-amber-400/50',        icon: 'text-amber-600/80',        badge: 'bg-amber-100/80 text-amber-700/90' },
 };
 
-export type LibraryItemType = 'canvas' | 'file' | 'function' | 'folder';
+export type LibraryItemType = 'canvas' | 'file' | 'function' | 'folder' | 'text';
 
 export type LibraryFilter = LibraryItemType | 'all';
 
@@ -20,6 +21,7 @@ const filterOptions: { value: LibraryFilter; label: string }[] = [
   { value: 'canvas', label: 'Canvas' },
   { value: 'file', label: 'File' },
   { value: 'function', label: 'Fn' },
+  { value: 'text', label: 'Text' },
 ];
 
 export interface LibraryItem {
@@ -62,7 +64,7 @@ export interface LibraryProps {
   onFolderRename?: (folderId: string) => void;
   onFolderDelete?: (folderId: string) => void;
   onCanvasCreate?: (folderId: string | null) => void;
-  onFolderCreate?: (folderId: string | null) => void;
+  onFolderCreate?: (parentPath: string | null, name: string) => void;
   onUpload?: (folderId: string | null) => void;
 }
 
@@ -91,15 +93,62 @@ export default function Library({
   const [draggingFolderId, setDraggingFolderId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<LibraryFilter>('all');
+  const [editingFolder, setEditingFolder] = useState<string | null>(null);
+  const [editingName, setEditingName] = useState('');
   const [contextMenu, setContextMenu] = useState<{ x: number, y: number, options: ContextMenuOption[] } | null>(null);
+  const [creatingFolder, setCreatingFolder] = useState<string | null>(null); // parent path where folder is being created
+  const [newFolderName, setNewFolderName] = useState('');
   const treeRef = useRef<HTMLDivElement>(null);
   const dragInfoRef = useRef<DragInfo | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const ROOT_ZONE_WIDTH = 32;
 
   // Keep ref in sync
   useEffect(() => {
     dragInfoRef.current = dragInfo;
   }, [dragInfo]);
+
+  // Focus input when creating folder
+  useEffect(() => {
+    if (creatingFolder && inputRef.current) {
+      inputRef.current.focus();
+      inputRef.current.select();
+    }
+  }, [creatingFolder]);
+
+  // Start inline folder creation
+  const startInlineFolderCreation = useCallback((parentPath: string | null) => {
+    setCreatingFolder(parentPath);
+    setNewFolderName('New Folder');
+    setContextMenu(null);
+  }, []);
+
+  // Handle folder creation input
+  const handleFolderCreateInput = useCallback((e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (newFolderName.trim()) {
+        onFolderCreate?.(creatingFolder, newFolderName.trim());
+        setCreatingFolder(null);
+        setNewFolderName('');
+      }
+    } else if (e.key === 'Escape') {
+      setCreatingFolder(null);
+      setNewFolderName('');
+    }
+  }, [creatingFolder, newFolderName, onFolderCreate]);
+
+  // Handle folder creation blur
+  const handleFolderCreateBlur = useCallback(() => {
+    // Small delay to allow click events to register
+    setTimeout(() => {
+      if (newFolderName.trim()) {
+        onFolderCreate?.(creatingFolder, newFolderName.trim());
+      }
+      setCreatingFolder(null);
+      setNewFolderName('');
+    }, 150);
+  }, [creatingFolder, newFolderName, onFolderCreate]);
 
   const handleDragStartItem = useCallback((info: DragInfo) => {
     dragInfoRef.current = info;
@@ -118,12 +167,27 @@ export default function Library({
     setDropTargetId(folderId);
     setIsOverRootZone(false);
     setExpandedFolders((prev) => {
-      if (prev.has(folderId)) return prev;
-      const next = new Set(prev);
-      next.add(folderId);
-      return next;
+      const newSet = new Set(prev);
+      if (newSet.has(folderId)) {
+        newSet.delete(folderId);
+      } else {
+        newSet.add(folderId);
+      }
+      return newSet;
     });
   }, []);
+
+  const toggleFolderExpansion = useCallback((folderId: string) => {
+    setExpandedFolders((prev) => {
+      const newSet = new Set(prev);
+      if (newSet.has(folderId)) {
+        newSet.delete(folderId);
+      } else {
+        newSet.add(folderId);
+      }
+      return newSet;
+    });
+  }, [expandedFolders]);
 
   const handleDropOnFolder = useCallback(
     (folderId: string, folderPath: string) => {
@@ -166,7 +230,7 @@ export default function Library({
     } else if (type === 'folder' && id) {
       options.push(
         { label: 'New Canvas', onClick: () => onCanvasCreate?.(id), icon: <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" /></svg> },
-        { label: 'New Folder', onClick: () => onFolderCreate?.(id), icon: <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" /></svg> },
+        { label: 'New Folder', onClick: () => startInlineFolderCreation(folderPath || null), icon: <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" /></svg> },
         { label: 'Upload', onClick: () => onUpload?.(id), icon: <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg> },
         { label: 'Rename', onClick: () => onFolderRename?.(id), icon: <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg> },
         { label: 'Move', onClick: () => {}, icon: <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" /></svg> },
@@ -175,13 +239,13 @@ export default function Library({
     } else {
       options.push(
         { label: 'New Canvas', onClick: () => onCanvasCreate?.(null), icon: <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" /></svg> },
-        { label: 'New Folder', onClick: () => onFolderCreate?.(null), icon: <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" /></svg> },
+        { label: 'New Folder', onClick: () => startInlineFolderCreation(null), icon: <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" /></svg> },
         { label: 'Upload', onClick: () => onUpload?.(null), icon: <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg> }
       );
     }
 
     setContextMenu({ x: e.clientX, y: e.clientY, options });
-  }, [onItemRename, onItemDelete, onFolderRename, onFolderDelete, onCanvasCreate, onFolderCreate, onUpload]);
+  }, [onItemRename, onItemDelete, onFolderRename, onFolderDelete, onCanvasCreate, onUpload]);
 
   return (
     <div
@@ -320,17 +384,45 @@ export default function Library({
             />
           ))}
 
+        {/* Inline Folder Creation */}
+        {creatingFolder !== null && (
+          <div
+            className="group relative flex items-center gap-1 px-1.5 py-0.5 cursor-default"
+            style={{ paddingLeft: '8px' }}
+          >
+            {/* Chevron (placeholder) */}
+            <svg className="shrink-0 h-3 w-3 text-ink-light" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+
+            {/* Folder icon */}
+            <span className="text-pastel-peach/80">
+              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
+              </svg>
+            </span>
+
+            {/* Inline Input */}
+            <input
+              ref={inputRef}
+              type="text"
+              value={newFolderName}
+              onChange={(e) => setNewFolderName(e.target.value)}
+              onKeyDown={handleFolderCreateInput}
+              onBlur={handleFolderCreateBlur}
+              className="flex-1 min-w-0 text-xs bg-transparent border border-solid border-primary rounded-sm text-ink placeholder:text-ink-light/40 focus:border-primary/60 focus:outline-none px-1 py-0.5"
+              placeholder="Folder name..."
+            />
+          </div>
+        )}
+
         {/* Folders */}
         {folders.map((folder) => (
           <FolderTree
             key={folder.id}
             folder={folder}
             isExpanded={expandedFolders.has(folder.id)}
-            onToggle={() => setExpandedFolders((prev) => {
-              const next = new Set(prev);
-              if (next.has(folder.id)) next.delete(folder.id); else next.add(folder.id);
-              return next;
-            })}
+            onToggle={() => toggleFolderExpansion(folder.id)}
             onItemOpen={onItemOpen}
             onItemMove={onItemMove}
             onFolderMove={onFolderMove}
@@ -350,17 +442,6 @@ export default function Library({
             onContextMenu={handleContextMenu}
           />
         ))}
-      </div>
-
-      {contextMenu && (
-        <ContextAreaMenu
-          x={contextMenu.x}
-          y={contextMenu.y}
-          options={contextMenu.options}
-          onClose={() => setContextMenu(null)}
-        />
-      )}
-    </div>
   );
 }
 
@@ -526,38 +607,9 @@ function FolderTree({
       </div>
 
       {/* Expanded Content */}
-      {isExpanded && (
-        <div>
-          {/* Subfolders */}
-          {folder.subfolders.map((subfolder) => (
-            <SubFolderTree
-              key={subfolder.id}
-              folder={subfolder}
-              parentPath={folder.path}
-              parentFolderId={folder.id}
-              onItemOpen={onItemOpen}
-              onItemMove={onItemMove}
-              onFolderMove={onFolderMove}
-              depth={depth + 1}
-              dragInfo={dragInfo}
-              draggingFolderId={draggingFolderId}
-              onDragStartItem={onDragStartItem}
-              onDragStartFolder={onDragStartFolder}
-              dropTargetId={dropTargetId}
-              onDragOverFolder={onDragOverFolder}
-              onDropOnFolder={onDropOnFolder}
-              rootZoneWidth={rootZoneWidth}
-              treeRect={treeRect}
-              onDragEnd={onDragEnd}
-              search={search}
-              filter={filter}
-              onContextMenu={onContextMenu}
-            />
           ))}
 
-          {/* Items */}
-          {folder.items
-            .filter((item) => {
+        {/* ... */}
               if (filter !== 'all' && item.type !== filter) return false;
               if (search) {
                 const q = search.toLowerCase();
@@ -844,6 +896,12 @@ function LibraryItemRow({ item, depth, sourceFolderId, onOpen, onMove, onDragSta
         return (
           <svg className="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+          </svg>
+        );
+      case 'text':
+        return (
+          <svg className="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
           </svg>
         );
       default:

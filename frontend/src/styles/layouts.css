@@ -32,8 +32,7 @@
     gap: var(--gap-lg);
     padding: var(--gap-xl);
     margin: var(--gap-lg);
-    overflow-y: auto;
     background-color: var(--color-surface);
-    min-height: 100dvh;
+    /* Remove min-height and overflow to let main panel handle scrolling */
   }
 }

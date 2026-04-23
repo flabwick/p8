@@ -1,9 +1,10 @@
 import { HtmlBlock } from '@/contracts/blocks/html';
+import { BlockState } from '@/contracts/block';
 
 interface HtmlBlockProps {
   block: HtmlBlock;
   onUpdate: (payload: Partial<HtmlBlock['payload']>) => void;
-  onStateToggle: (key: keyof HtmlBlock['state']) => void;
+  onStateToggle: (state: BlockState) => void;
 }
 
 export function HtmlBlockComponent({ block }: HtmlBlockProps) {

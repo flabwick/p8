@@ -33,7 +33,7 @@ export interface SidebarProps {
   onLibraryFolderRename?: (folderId: string) => void;
   onLibraryFolderDelete?: (folderId: string) => void;
   onLibraryCanvasCreate?: (folderId: string | null) => void;
-  onLibraryFolderCreate?: (folderId: string | null) => void;
+  onLibraryFolderCreate?: (parentPath: string | null, name: string) => void;
   onLibraryUpload?: (folderId: string | null) => void;
 
   roles: RoleItem[];
@@ -217,7 +217,7 @@ export default function Sidebar({
                 </button>
                 <button
                   type="button"
-                  onClick={() => onLibraryFolderCreate?.(null)}
+                  onClick={() => onLibraryFolderCreate?.(null, 'New Folder')}
                   className={[
                     'flex-1 flex items-center justify-center gap-1.5 py-1.5 text-[11px] font-medium transition-all group',
                     'text-ink-light hover:text-ink hover:bg-state-hover/40',

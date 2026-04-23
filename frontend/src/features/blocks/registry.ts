@@ -1,4 +1,4 @@
-import { Block } from '@/contracts/block';
+import { Block, BlockState } from '@/contracts/block';
 import { ComponentType } from 'react';
 import {
   MarkdownBlockComponent,
@@ -11,13 +11,14 @@ import {
   FunctionBlockComponent,
   RefreshBlockComponent,
   TextBlockComponent,
+  OpenBlockComponent,
 } from './components';
 import { RichTextBlockComponent } from './components/rich-text';
 
 type BlockProps<T extends Block['type']> = {
   block: Extract<Block, { type: T }>;
   onUpdate: (payload: Partial<Extract<Block, { type: T }>['payload']>) => void;
-  onStateToggle: (key: keyof Block['state']) => void;
+  onStateToggle: (state: BlockState) => void;
 };
 
 export type BlockConfig<T extends Block['type'] = Block['type']> = {
@@ -70,5 +71,9 @@ export const BLOCK_REGISTRY: { [K in Block['type']]: BlockConfig<K> } = {
   'rich-text': {
     Component: RichTextBlockComponent,
     defaults: () => ({ content: '' }),
+  },
+  open: {
+    Component: OpenBlockComponent as any,
+    defaults: () => ({ searchQuery: '', activeTab: 'shelf' }),
   },
 };

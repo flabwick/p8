@@ -33,8 +33,27 @@ const EyeClosedIcon = (
 );
 
 const ReorderIcon = (
-  <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-    <path strokeLinecap="round" strokeLinejoin="round" d="M3 7h6m-6 5h6m-6 5h6M15 7l3-3 3 3M15 17l3 3 3-3" />
+  <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+    <g>
+      {/* Three horizontal lines */}
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M3 6h18M3 12h18M3 18h18"
+      />
+      {/* Up arrow above first line */}
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M12 3l1.5 1.5M12 3l-1.5 1.5M12 3v3"
+      />
+      {/* Down arrow below last line */}
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M12 21l1.5-1.5M12 21l-1.5-1.5M12 21v-3"
+      />
+    </g>
   </svg>
 );
 
@@ -56,6 +75,12 @@ const ChevronDownIcon = ({ folded }: { folded: boolean }) => (
 const PlusIcon = (
   <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
     <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+  </svg>
+);
+
+const TickIcon = (
+  <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+    <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
   </svg>
 );
 
@@ -106,27 +131,23 @@ function nextFoldState(current: ElementState): ElementState {
 export default function HeaderActions({
   state,
   onStateChange,
-  showReorder = false,
-  onReorderClick,
+  onFoldToggle,
+  reorderTrigger,
   isReorderMoving = false,
-  onReorderCancel,
   showFold = true,
   onClose,
   onSave,
+  isSaved = false,
 }: HeaderActionsProps) {
   const { locked, hidden, folded } = state;
 
   return (
     <>
       {isReorderMoving ? (
-        /* ── Moving mode: badge + cancel ── */
+        /* ── Moving mode: badge only (reorderTrigger handled by parent if needed, but usually it's the cancel button) ── */
         <>
           <span className={MOVING_BADGE_CLASSES}>Moving</span>
-          <IconButton
-            icon={CancelXIcon}
-            onClick={onReorderCancel}
-            aria-label="Cancel reorder"
-          />
+          {reorderTrigger}
         </>
       ) : (
         /* ── Normal mode: lock, eye, reorder, fold ── */
@@ -134,10 +155,11 @@ export default function HeaderActions({
           {/* Save */}
           {onSave && (
             <IconButton
-              icon={PlusIcon}
+              icon={isSaved ? TickIcon : PlusIcon}
               onClick={onSave}
-              aria-label="Save"
-              title="Save"
+              aria-label={isSaved ? "Move to Library" : "Save to Shelf"}
+              title={isSaved ? "Move to Library" : "Save to Shelf"}
+              isActive={isSaved}
             />
           )}
 
@@ -162,20 +184,13 @@ export default function HeaderActions({
           )}
 
           {/* Reorder */}
-          {showReorder && onReorderClick && (
-            <IconButton
-              icon={ReorderIcon}
-              onClick={onReorderClick}
-              aria-label="Reorder"
-              title="Reorder"
-            />
-          )}
+          {reorderTrigger}
 
           {/* Fold */}
           {showFold && (
             <IconButton
               icon={<ChevronDownIcon folded={folded} />}
-              onClick={() => onStateChange(nextFoldState(state))}
+              onClick={() => onFoldToggle ? onFoldToggle() : onStateChange(nextFoldState(state))}
               isActive={folded}
               aria-label={folded ? 'Expand' : 'Fold'}
               title={folded ? 'Expand' : 'Fold'}
@@ -207,5 +222,6 @@ export {
   ChevronDownIcon,
   CancelXIcon,
   PlusIcon,
+  TickIcon,
   XIcon as CloseIcon,
 };
