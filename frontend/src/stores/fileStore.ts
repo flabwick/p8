@@ -109,14 +109,15 @@ export const useFileStore = create<FileStore>((set, get) => ({
   async createFolder(folder) {
     console.log('🗂️ createFolder called with:', folder);
     
-    // Ensure location is properly formatted
-    const location = folder.location.startsWith('/library') 
-      ? folder.location 
-      : buildPath('/library', folder.name);
+    // ✅ FIX: Build full path by appending folder name to parent location
+    const parentPath = folder.location;
+    const location = parentPath === '/library' 
+      ? `/library/${folder.name}` 
+      : `${parentPath}/${folder.name}`;
     
     const created = await db.createFile({
       ...folder,
-      location,
+      location,  // Now: /library/folderName or /library/parent/child
       type: 'folder',
       mimeType: 'application/x-folder'
     });

@@ -12,7 +12,6 @@ const typeColors: Record<LibraryItemType, { border: string; icon: string; badge:
 };
 
 export type LibraryItemType = 'canvas' | 'file' | 'function' | 'folder' | 'text';
-
 export type LibraryFilter = LibraryItemType | 'all';
 
 const filterOptions: { value: LibraryFilter; label: string }[] = [
@@ -41,7 +40,6 @@ export interface LibraryFolder {
 }
 
 /* ── Drag Types ──────────────────────────────────────────────── */
-
 type DragType = 'item' | 'folder';
 
 interface DragInfo {
@@ -52,7 +50,6 @@ interface DragInfo {
 }
 
 /* ── Props ───────────────────────────────────────────────────── */
-
 export interface LibraryProps {
   folders: LibraryFolder[];
   rootItems?: LibraryItem[];
@@ -66,10 +63,12 @@ export interface LibraryProps {
   onCanvasCreate?: (folderId: string | null) => void;
   onFolderCreate?: (parentPath: string | null, name: string) => void;
   onUpload?: (folderId: string | null) => void;
+  inlineFolderCreation?: string | null;
+  onInlineFolderCreateSubmit?: (parentPath: string | null, name: string) => void;
+  onInlineFolderCreateCancel?: () => void;
 }
 
 /* ── Library ─────────────────────────────────────────────────── */
-
 export default function Library({
   folders = [],
   rootItems = [],
@@ -83,6 +82,9 @@ export default function Library({
   onCanvasCreate,
   onFolderCreate,
   onUpload,
+  inlineFolderCreation,
+  onInlineFolderCreateSubmit,
+  onInlineFolderCreateCancel,
 }: LibraryProps) {
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(
     new Set(folders.map((f) => f.id))
@@ -95,20 +97,18 @@ export default function Library({
   const [filter, setFilter] = useState<LibraryFilter>('all');
   const [editingFolder, setEditingFolder] = useState<string | null>(null);
   const [editingName, setEditingName] = useState('');
-  const [contextMenu, setContextMenu] = useState<{ x: number, y: number, options: ContextMenuOption[] } | null>(null);
-  const [creatingFolder, setCreatingFolder] = useState<string | null>(null); // parent path where folder is being created
+  const [contextMenu, setContextMenu] = useState<{ x: number; y: number; options: ContextMenuOption[] } | null>(null);
+  const [creatingFolder, setCreatingFolder] = useState<string | null>(null);
   const [newFolderName, setNewFolderName] = useState('');
   const treeRef = useRef<HTMLDivElement>(null);
   const dragInfoRef = useRef<DragInfo | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const ROOT_ZONE_WIDTH = 32;
 
-  // Keep ref in sync
   useEffect(() => {
     dragInfoRef.current = dragInfo;
   }, [dragInfo]);
 
-  // Focus input when creating folder
   useEffect(() => {
     if (creatingFolder && inputRef.current) {
       inputRef.current.focus();
@@ -116,39 +116,40 @@ export default function Library({
     }
   }, [creatingFolder]);
 
-  // Start inline folder creation
   const startInlineFolderCreation = useCallback((parentPath: string | null) => {
     setCreatingFolder(parentPath);
     setNewFolderName('New Folder');
     setContextMenu(null);
   }, []);
 
-  // Handle folder creation input
+  useEffect(() => {
+    if (inlineFolderCreation !== null && inlineFolderCreation !== undefined) {
+      startInlineFolderCreation(inlineFolderCreation);
+    }
+  }, [inlineFolderCreation, startInlineFolderCreation]);
+
   const handleFolderCreateInput = useCallback((e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
       e.preventDefault();
       if (newFolderName.trim()) {
-        onFolderCreate?.(creatingFolder, newFolderName.trim());
-        setCreatingFolder(null);
-        setNewFolderName('');
+        onInlineFolderCreateSubmit?.(creatingFolder, newFolderName.trim());
+      } else {
+        onInlineFolderCreateCancel?.();
       }
     } else if (e.key === 'Escape') {
-      setCreatingFolder(null);
-      setNewFolderName('');
+      onInlineFolderCreateCancel?.();
     }
-  }, [creatingFolder, newFolderName, onFolderCreate]);
+  }, [creatingFolder, newFolderName, onInlineFolderCreateSubmit, onInlineFolderCreateCancel]);
 
-  // Handle folder creation blur
   const handleFolderCreateBlur = useCallback(() => {
-    // Small delay to allow click events to register
     setTimeout(() => {
       if (newFolderName.trim()) {
-        onFolderCreate?.(creatingFolder, newFolderName.trim());
+        onInlineFolderCreateSubmit?.(creatingFolder, newFolderName.trim());
+      } else {
+        onInlineFolderCreateCancel?.();
       }
-      setCreatingFolder(null);
-      setNewFolderName('');
     }, 150);
-  }, [creatingFolder, newFolderName, onFolderCreate]);
+  }, [creatingFolder, newFolderName, onInlineFolderCreateSubmit, onInlineFolderCreateCancel]);
 
   const handleDragStartItem = useCallback((info: DragInfo) => {
     dragInfoRef.current = info;
@@ -187,7 +188,7 @@ export default function Library({
       }
       return newSet;
     });
-  }, [expandedFolders]);
+  }, []);
 
   const handleDropOnFolder = useCallback(
     (folderId: string, folderPath: string) => {
@@ -245,12 +246,21 @@ export default function Library({
     }
 
     setContextMenu({ x: e.clientX, y: e.clientY, options });
-  }, [onItemRename, onItemDelete, onFolderRename, onFolderDelete, onCanvasCreate, onUpload]);
+  }, [onItemRename, onItemDelete, onFolderRename, onFolderDelete, onCanvasCreate, onUpload, startInlineFolderCreation, onUpload]);
+
+  // Close context menu on outside click
+  useEffect(() => {
+    const handleClick = () => setContextMenu(null);
+    if (contextMenu) {
+      document.addEventListener('click', handleClick);
+    }
+    return () => document.removeEventListener('click', handleClick);
+  }, [contextMenu]);
 
   return (
     <div
       className="flex flex-col text-xs h-full bg-surface"
-      onContextMenu={(e) => handleContextMenu(e, 'root')}
+      onContextMenu={(e: React.MouseEvent) => handleContextMenu(e, 'root')}
     >
       {/* Header */}
       <div className="flex items-center justify-between px-3 py-1.5 uppercase tracking-wider">
@@ -266,7 +276,7 @@ export default function Library({
           <input
             type="text"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearch(e.target.value)}
             placeholder="Search…"
             className="w-full h-6 pl-7 pr-2 text-[11px] bg-transparent border border-solid border-ink-light/30 rounded-sm text-ink placeholder:text-ink-light/40 focus:border-ink-light/60 focus:outline-none transition-colors"
           />
@@ -300,7 +310,7 @@ export default function Library({
         ref={treeRef}
         data-library-tree="true"
         className="relative flex-1 overflow-y-auto"
-        onDragOver={(e) => {
+        onDragOver={(e: React.DragEvent) => {
           e.preventDefault();
           e.dataTransfer.dropEffect = 'move';
           const rect = treeRef.current?.getBoundingClientRect();
@@ -314,7 +324,7 @@ export default function Library({
           }
         }}
         onDragLeave={() => { setIsOverRootZone(false); }}
-        onDrop={(e) => {
+        onDrop={(e: React.DragEvent) => {
           e.preventDefault();
           const rect = treeRef.current?.getBoundingClientRect();
           if (!rect) return;
@@ -338,15 +348,13 @@ export default function Library({
           setDragInfo(null); setDropTargetId(null); setIsOverRootZone(false); setDraggingFolderId(null);
         }}
       >
-        {/* Root zone indicator — visual only */}
+        {/* Root zone indicator */}
         {dragInfo && (
           <div
             className={[
               'absolute left-0 top-0 bottom-0 z-20 pointer-events-none',
               'w-[3px] transition-colors duration-100',
-              isOverRootZone
-                ? 'bg-primary'
-                : 'bg-transparent',
+              isOverRootZone ? 'bg-primary' : 'bg-transparent',
             ].join(' ')}
           />
         )}
@@ -380,7 +388,7 @@ export default function Library({
               onMove={() => onItemMove?.(item.id, null, '/library')}
               onDragStart={handleDragStartItem}
               isDragging={dragInfo?.id === item.id}
-              onContextMenu={(e) => handleContextMenu(e, 'item', item.id)}
+              onContextMenu={(e: React.MouseEvent) => handleContextMenu(e, 'item', item.id)}
             />
           ))}
 
@@ -390,24 +398,19 @@ export default function Library({
             className="group relative flex items-center gap-1 px-1.5 py-0.5 cursor-default"
             style={{ paddingLeft: '8px' }}
           >
-            {/* Chevron (placeholder) */}
             <svg className="shrink-0 h-3 w-3 text-ink-light" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
             </svg>
-
-            {/* Folder icon */}
             <span className="text-pastel-peach/80">
               <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
               </svg>
             </span>
-
-            {/* Inline Input */}
             <input
               ref={inputRef}
               type="text"
               value={newFolderName}
-              onChange={(e) => setNewFolderName(e.target.value)}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewFolderName(e.target.value)}
               onKeyDown={handleFolderCreateInput}
               onBlur={handleFolderCreateBlur}
               className="flex-1 min-w-0 text-xs bg-transparent border border-solid border-primary rounded-sm text-ink placeholder:text-ink-light/40 focus:border-primary/60 focus:outline-none px-1 py-0.5"
@@ -442,17 +445,22 @@ export default function Library({
             onContextMenu={handleContextMenu}
           />
         ))}
+      </div>
+
+      {/* Context Menu */}
+      {contextMenu && (
+        <ContextMenu
+          x={contextMenu.x}
+          y={contextMenu.y}
+          options={contextMenu.options}
+          onClose={() => setContextMenu(null)}
+        />
+      )}
+    </div>
   );
 }
 
-/* ── Reusable Context Menu Wrapper ────────────────────────── */
-// Renamed to avoid collision if ContextMenu is already used in this scope
-function ContextAreaMenu({ x, y, options, onClose }: { x: number, y: number, options: ContextMenuOption[], onClose: () => void }) {
-  return <ContextMenu x={x} y={y} options={options} onClose={onClose} />;
-}
-
 /* ── Folder Tree (recursive) ─────────────────────────────────── */
-
 interface FolderTreeProps {
   folder: LibraryFolder;
   isExpanded: boolean;
@@ -523,9 +531,19 @@ function FolderTree({
     onDropOnFolder(folder.id, folder.path);
   };
 
+  // Filter items for this folder
+  const filteredItems = folder.items.filter((item: LibraryItem) => {
+    if (filter !== 'all' && item.type !== filter) return false;
+    if (search) {
+      const q = search.toLowerCase();
+      return item.name.toLowerCase().includes(q) || item.filePath?.toLowerCase().includes(q);
+    }
+    return true;
+  });
+
   return (
     <div>
-      {/* Folder Header — click to toggle, drag from grip to move */}
+      {/* Folder Header */}
       <div
         className={[
           'group relative flex items-center gap-1 px-1.5 py-0.5 cursor-default',
@@ -541,9 +559,9 @@ function FolderTree({
         onClick={onToggle}
         onDragOver={handleDragOverHeader}
         onDrop={handleDropOnHeader}
-        onContextMenu={(e) => onContextMenu(e, 'folder', folder.id, folder.path)}
+        onContextMenu={(e: React.MouseEvent) => onContextMenu(e, 'folder', folder.id, folder.path)}
       >
-        {/* Grip — drag handle */}
+        {/* Grip */}
         <div
           draggable
           onDragStart={handleDragStart}
@@ -565,7 +583,7 @@ function FolderTree({
           <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
         </svg>
 
-        {/* Folder icon — tinted */}
+        {/* Folder icon */}
         <span className={folderColors.icon}>
           <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
@@ -581,7 +599,10 @@ function FolderTree({
         <div className="flex items-center gap-0.5 ml-1">
           <button
             type="button"
-            onClick={(e) => onContextMenu(e, 'folder', folder.id, folder.path)}
+            onClick={(e: React.MouseEvent) => {
+              e.stopPropagation();
+              onContextMenu(e, 'folder', folder.id, folder.path);
+            }}
             className="p-0.5 rounded-sm text-ink-light/50 opacity-0 group-hover:opacity-100 hover:text-ink hover:bg-state-hover transition-all"
             aria-label={`Menu for ${folder.name}`}
           >
@@ -598,7 +619,7 @@ function FolderTree({
           </span>
         )}
 
-        {/* Drop indicator badge */}
+        {/* Drop indicator */}
         {isDropTarget && dragInfo && (
           <span className="shrink-0 text-[9px] font-semibold text-primary uppercase tracking-wide bg-surface-raised/80 px-1 rounded-sm">
             ↓ {dragInfo.name}
@@ -607,208 +628,15 @@ function FolderTree({
       </div>
 
       {/* Expanded Content */}
-          ))}
-
-        {/* ... */}
-              if (filter !== 'all' && item.type !== filter) return false;
-              if (search) {
-                const q = search.toLowerCase();
-                return item.name.toLowerCase().includes(q) || item.filePath?.toLowerCase().includes(q);
-              }
-              return true;
-            })
-            .map((item) => (
-              <LibraryItemRow
-                key={item.id}
-                item={item}
-                depth={depth + 1}
-                sourceFolderId={folder.id}
-                onOpen={() => onItemOpen?.(item)}
-                onMove={() => onItemMove?.(item.id, folder.id, folder.path)}
-                onDragStart={onDragStartItem}
-                isDragging={dragInfo?.id === item.id}
-                onContextMenu={(e) => onContextMenu(e, 'item', item.id, folder.path)}
-              />
-            ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-/* ── Subfolder Tree (recursive) ──────────────────────────────── */
-
-interface SubFolderTreeProps {
-  folder: LibraryFolder;
-  parentPath: string;
-  parentFolderId: string;
-  onItemOpen?: (item: LibraryItem) => void;
-  onItemMove?: (itemId: string, destFolderId: string | null, destPath: string) => void;
-  onFolderMove?: (folderId: string, destFolderId: string | null, destPath: string) => void;
-  depth: number;
-  dragInfo: DragInfo | null;
-  draggingFolderId: string | null;
-  onDragStartItem: (info: DragInfo) => void;
-  onDragStartFolder: (id: string, name: string, sourceFolderId: string | null) => void;
-  dropTargetId: string | null;
-  onDragOverFolder: (folderId: string) => void;
-  onDropOnFolder: (folderId: string, folderPath: string) => void;
-  rootZoneWidth: number;
-  treeRect: DOMRect | null;
-  onDragEnd: () => void;
-  search: string;
-  filter: LibraryFilter;
-  onContextMenu: (e: React.MouseEvent, type: 'item' | 'folder', id: string, folderPath: string) => void;
-}
-
-function SubFolderTree({
-  folder,
-  parentPath,
-  parentFolderId,
-  onItemOpen,
-  onItemMove,
-  onFolderMove,
-  depth,
-  dragInfo,
-  draggingFolderId,
-  onDragStartItem,
-  onDragStartFolder,
-  dropTargetId,
-  onDragOverFolder,
-  onDropOnFolder,
-  rootZoneWidth,
-  treeRect,
-  onDragEnd,
-  search,
-  filter,
-  onContextMenu,
-}: SubFolderTreeProps) {
-  const [isExpanded, setIsExpanded] = useState(true);
-  const isDropTarget = dropTargetId === folder.id;
-  const isDragging = draggingFolderId === folder.id;
-  const folderPath = `${parentPath}/${folder.name}`;
-  const paddingLeft = depth * 16 + 8;
-  const folderColors = typeColors.folder;
-
-  // Filter this folder's items
-  const filteredItems = folder.items.filter((item) => {
-    if (filter !== 'all' && item.type !== filter) return false;
-    if (search) {
-      const q = search.toLowerCase();
-      return item.name.toLowerCase().includes(q) || item.filePath?.toLowerCase().includes(q);
-    }
-    return true;
-  });
-
-  const handleDragStart = (e: React.DragEvent) => {
-    e.dataTransfer.effectAllowed = 'move';
-    e.dataTransfer.setData('text/plain', folder.id);
-    onDragStartFolder(folder.id, folder.name, parentFolderId);
-  };
-
-  const handleDragOverHeader = (e: React.DragEvent) => {
-    e.preventDefault();
-    e.dataTransfer.dropEffect = 'move';
-    if (treeRect && (e.clientX - treeRect.left) < rootZoneWidth) return;
-    onDragOverFolder(folder.id);
-  };
-
-  const handleDropOnHeader = (e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (treeRect && (e.clientX - treeRect.left) < rootZoneWidth) return;
-    onDropOnFolder(folder.id, folderPath);
-  };
-
-  return (
-    <div>
-      {/* Folder Header — click to toggle, drag from grip to move */}
-      <div
-        className={[
-          'group relative flex items-center gap-1 px-1.5 py-0.5 cursor-default',
-          'transition-colors duration-75 select-none',
-          'border-l-2 border-l-solid',
-          folderColors.border,
-          isDragging ? 'opacity-40' : '',
-          isDropTarget && dragInfo
-            ? 'bg-accent-blue/15 ring-1 ring-inset ring-accent-blue/40'
-            : 'hover:bg-state-hover/40',
-        ].join(' ')}
-        style={{ paddingLeft: `${paddingLeft}px` }}
-        onClick={() => setIsExpanded((v) => !v)}
-        onDragOver={handleDragOverHeader}
-        onDrop={handleDropOnHeader}
-        onContextMenu={(e) => onContextMenu(e, 'folder', folder.id, folderPath)}
-      >
-        {/* Grip — drag handle */}
-        <div
-          draggable
-          onDragStart={handleDragStart}
-          className="shrink-0 p-0.5 -ml-1 cursor-grab active:cursor-grabbing opacity-0 group-hover:opacity-40 hover:!opacity-80 transition-opacity"
-        >
-          <svg className="h-3 w-3 text-ink-light" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M4 8h16M4 16h16" />
-          </svg>
-        </div>
-
-        {/* Chevron */}
-        <svg
-          className={[
-            'shrink-0 h-3 w-3 text-ink-light transition-transform duration-100',
-            isExpanded ? 'rotate-90' : '',
-          ].join(' ')}
-          fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}
-        >
-          <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-        </svg>
-
-        {/* Folder icon — tinted */}
-        <span className={folderColors.icon}>
-          <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
-          </svg>
-        </span>
-
-        {/* Name */}
-        <span className="text-xs truncate text-ink/90 flex-1 min-w-0">
-          {folder.name}
-        </span>
-
-        {/* Actions */}
-        <div className="flex items-center gap-0.5 ml-1">
-          <button
-            type="button"
-            onClick={(e) => onContextMenu(e, 'folder', folder.id, folderPath)}
-            className="p-0.5 rounded-sm text-ink-light/50 opacity-0 group-hover:opacity-100 hover:text-ink hover:bg-state-hover transition-all"
-            aria-label={`Menu for ${folder.name}`}
-          >
-            <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
-            </svg>
-          </button>
-        </div>
-
-        {folder.items.length > 0 && (
-          <span className="shrink-0 text-[10px] text-ink-light tabular-nums">
-            {folder.items.length}
-          </span>
-        )}
-
-        {isDropTarget && dragInfo && (
-          <span className="shrink-0 text-[9px] font-semibold text-primary uppercase tracking-wide bg-surface-raised/80 px-1 rounded-sm">
-            ↓ {dragInfo.name}
-          </span>
-        )}
-      </div>
-
       {isExpanded && (
         <div>
+          {/* Subfolders */}
           {folder.subfolders.map((subfolder) => (
-            <SubFolderTree
+            <FolderTree
               key={subfolder.id}
               folder={subfolder}
-              parentPath={folderPath}
-              parentFolderId={folder.id}
+              isExpanded={false}
+              onToggle={() => {}}
               onItemOpen={onItemOpen}
               onItemMove={onItemMove}
               onFolderMove={onFolderMove}
@@ -828,28 +656,21 @@ function SubFolderTree({
               onContextMenu={onContextMenu}
             />
           ))}
-          {folder.items
-            .filter((item) => {
-              if (filter !== 'all' && item.type !== filter) return false;
-              if (search) {
-                const q = search.toLowerCase();
-                return item.name.toLowerCase().includes(q) || item.filePath?.toLowerCase().includes(q);
-              }
-              return true;
-            })
-            .map((item) => (
-              <LibraryItemRow
-                key={item.id}
-                item={item}
-                depth={depth + 1}
-                sourceFolderId={folder.id}
-                onOpen={() => onItemOpen?.(item)}
-                onMove={() => onItemMove?.(item.id, folder.id, folderPath)}
-                onDragStart={onDragStartItem}
-                isDragging={dragInfo?.id === item.id}
-                onContextMenu={(e) => onContextMenu(e, 'item', item.id, folderPath)}
-              />
-            ))}
+
+          {/* Items */}
+          {filteredItems.map((item) => (
+            <LibraryItemRow
+              key={item.id}
+              item={item}
+              depth={depth + 1}
+              sourceFolderId={folder.id}
+              onOpen={() => onItemOpen?.(item)}
+              onMove={() => onItemMove?.(item.id, folder.id, folder.path)}
+              onDragStart={onDragStartItem}
+              isDragging={dragInfo?.id === item.id}
+              onContextMenu={(e: React.MouseEvent) => onContextMenu(e, 'item', item.id, folder.path)}
+            />
+          ))}
         </div>
       )}
     </div>
@@ -857,7 +678,6 @@ function SubFolderTree({
 }
 
 /* ── Library Item Row ────────────────────────────────────────── */
-
 interface LibraryItemRowProps {
   item: LibraryItem;
   depth: number;
@@ -931,7 +751,7 @@ function LibraryItemRow({ item, depth, sourceFolderId, onOpen, onMove, onDragSta
         </svg>
       </span>
 
-      {/* Type icon — tinted */}
+      {/* Type icon */}
       <span className={colors.icon}>{typeIcon()}</span>
 
       {/* Name */}
@@ -949,7 +769,10 @@ function LibraryItemRow({ item, depth, sourceFolderId, onOpen, onMove, onDragSta
       <div className="shrink-0 flex items-center gap-0.5 ml-1">
         <button
           type="button"
-          onClick={onContextMenu}
+          onClick={(e: React.MouseEvent) => {
+            e.stopPropagation();
+            onContextMenu(e);
+          }}
           className="p-0.5 rounded-sm text-ink-light/50 opacity-0 group-hover:opacity-100 hover:text-ink hover:bg-state-hover transition-all"
           aria-label={`Menu for ${item.name}`}
         >

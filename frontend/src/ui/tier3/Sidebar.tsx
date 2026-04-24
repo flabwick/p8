@@ -34,6 +34,10 @@ export interface SidebarProps {
   onLibraryFolderDelete?: (folderId: string) => void;
   onLibraryCanvasCreate?: (folderId: string | null) => void;
   onLibraryFolderCreate?: (parentPath: string | null, name: string) => void;
+  onLibraryFolderCreateInline?: () => void;
+  inlineFolderCreation?: string | null;
+  onInlineFolderCreateSubmit?: (parentPath: string | null, name: string) => void;
+  onInlineFolderCreateCancel?: () => void;
   onLibraryUpload?: (folderId: string | null) => void;
 
   roles: RoleItem[];
@@ -69,6 +73,10 @@ export default function Sidebar({
   onLibraryFolderDelete,
   onLibraryCanvasCreate,
   onLibraryFolderCreate,
+  onLibraryFolderCreateInline,
+  inlineFolderCreation,
+  onInlineFolderCreateSubmit,
+  onInlineFolderCreateCancel,
   onLibraryUpload,
   roles = [],
   onRoleToggle,
@@ -152,6 +160,9 @@ export default function Sidebar({
               onFolderDelete={onLibraryFolderDelete}
               onCanvasCreate={onLibraryCanvasCreate}
               onFolderCreate={onLibraryFolderCreate}
+              inlineFolderCreation={inlineFolderCreation}
+              onInlineFolderCreateSubmit={onInlineFolderCreateSubmit}
+              onInlineFolderCreateCancel={onInlineFolderCreateCancel}
             />
           )}
 
@@ -217,7 +228,7 @@ export default function Sidebar({
                 </button>
                 <button
                   type="button"
-                  onClick={() => onLibraryFolderCreate?.(null, 'New Folder')}
+                  onClick={() => onLibraryFolderCreateInline?.()}
                   className={[
                     'flex-1 flex items-center justify-center gap-1.5 py-1.5 text-[11px] font-medium transition-all group',
                     'text-ink-light hover:text-ink hover:bg-state-hover/40',

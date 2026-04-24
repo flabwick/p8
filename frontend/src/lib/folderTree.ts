@@ -14,7 +14,7 @@ export function fileRowToLibraryItem(file: FileRow): LibraryItem {
     name: file.name,
     type: file.type as LibraryItem['type'],
     filePath: file.storage_path || undefined,
-    canvasId: undefined,
+    canvasId: file.type === 'canvas' ? file.id : undefined,
   };
 }
 

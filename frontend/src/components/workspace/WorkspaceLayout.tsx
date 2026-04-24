@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import AppContainer from '@/ui/tier3/AppContainer';
 import Sidebar from '@/ui/tier3/Sidebar';
 import ConnectedModal from './ConnectedModal';
@@ -17,6 +17,9 @@ export interface WorkspaceLayoutProps {
 
 export default function WorkspaceLayout({ children }: WorkspaceLayoutProps) {
   const router = useRouter();
+  
+  // Inline folder creation state
+  const [inlineFolderCreation, setInlineFolderCreation] = useState<string | null>(null);
   
   // Stores
   const { canvas, createCanvas, deleteCanvas } = useCanvasStore();
@@ -168,16 +171,14 @@ export default function WorkspaceLayout({ children }: WorkspaceLayoutProps) {
 
   const handleLibraryFolderCreate = async (parentPath: string | null, name: string) => {
     try {
-      // parentPath is either null (root) or a full path like '/library/projects'
-      const location = parentPath === null || parentPath === '/library'
-        ? `/library/${name.trim()}` 
-        : `${parentPath}/${name.trim()}`;
+      // ✅ FIX: Pass parent path only; createFolder will append folder name
+      const parentLocation = parentPath === null ? '/library' : parentPath;
       
-      console.log('🗂️ Creating folder: ', { name, location });
+      console.log('🗂️ Creating folder: ', { name, parentLocation });
       
       await createFolder({
         name: name.trim(),
-        location, // ← Full path, e.g., '/library/projects/New Folder'
+        location: parentLocation, // ← Parent path only, e.g., '/library' or '/library/projects'
       });
       
       await loadLibrary(); // Refresh tree
@@ -219,6 +220,28 @@ export default function WorkspaceLayout({ children }: WorkspaceLayoutProps) {
     }
   };
 
+  // Inline folder creation handlers
+  const handleInlineFolderCreate = useCallback((parentPath: string | null) => {
+    setInlineFolderCreation(parentPath);
+  }, []);
+
+  const handleInlineFolderCreateFromButton = useCallback(() => {
+    setInlineFolderCreation(null); // Root level creation
+  }, []);
+
+  const handleInlineFolderCreateSubmit = useCallback(async (parentPath: string | null, name: string) => {
+    try {
+      await handleLibraryFolderCreate(parentPath, name);
+      setInlineFolderCreation(null);
+    } catch (error) {
+      console.error('Failed to create folder:', error);
+    }
+  }, [handleLibraryFolderCreate]);
+
+  const handleInlineFolderCreateCancel = useCallback(() => {
+    setInlineFolderCreation(null);
+  }, []);
+
   const sidebar = (
     <Sidebar
       // Shelf props
@@ -259,6 +282,10 @@ export default function WorkspaceLayout({ children }: WorkspaceLayoutProps) {
       onLibraryItemRename={handleLibraryItemRename}
       onLibraryItemDelete={handleLibraryItemDelete}
       onLibraryFolderCreate={handleLibraryFolderCreate}
+      onLibraryFolderCreateInline={handleInlineFolderCreateFromButton}
+      inlineFolderCreation={inlineFolderCreation}
+      onInlineFolderCreateSubmit={handleInlineFolderCreateSubmit}
+      onInlineFolderCreateCancel={handleInlineFolderCreateCancel}
       onLibraryCanvasCreate={handleLibraryCanvasCreate}
       onLibraryUpload={handleLibraryUpload}
       
